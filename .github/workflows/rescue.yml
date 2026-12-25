@@ -1,0 +1,24 @@
+name: Async Rescue E2E
+on:
+  push:
+    branches: [codex/rescue-vm6]
+permissions:
+  contents: read
+jobs:
+  execution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: git fetch --no-tags https://github.com/Zaynab09/Our_Language.git '+refs/heads/feature/*:refs/remotes/team/feature/*'
+      - run: make -j2
+      - run: build/zyron run examples/execution/async_rescue.zy
+      - run: bash prototypes/async/rescue_e2e/run.sh
+      - if: always()
+        run: make -j2 test
+      - if: always()
+        run: make -j2 sanitize
+      - if: always()
+        run: bash prototypes/async/rescue_e2e/run.sh build/sanitize/zyron
