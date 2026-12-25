@@ -19,6 +19,8 @@ check() {
     fi
     rm "$tmp/$name.zy"
     timeout -k 2 10 "$bin" exec "$tmp/$name.zybc" </dev/null >"$tmp/bout" 2>"$tmp/berr" || rc=$?
+    # exec includes the saved source name in module-level await frames.
+    sed -i "s/^  at await in <module> $name[.]zy (/  at await in <module> (/" "$tmp/berr"
     if [[ $status != "$rc" ]] || ! diff -u "$tmp/out" "$tmp/bout" || ! diff -u "$tmp/err" "$tmp/berr"; then
         echo "FAIL $name bytecode mismatch" >&2
         failed=$((failed+1))
@@ -27,7 +29,7 @@ check() {
     sed -i 's/\r$//' "$tmp/out" "$tmp/err"
     if diff -u <(printf '%s\n' "$expected") "$tmp/out" &&
        { if [[ -n $error ]]; then
-             (( status > 0 && status < 124 )) && grep -Fq "$error" "$tmp/err"
+             (( status == 1 )) && [[ $(head -n 1 "$tmp/err") == "$error" ]]
          else
              (( status == 0 )) && [[ ! -s $tmp/err ]]
          fi; }; then
@@ -41,9 +43,9 @@ check() {
 check success $'42\ncleanup\n7'
 check catch $'caught\ncleanup\n7'
 check repeat $'caught\ncleanup\ncaught\ncleanup'
-check preserve 'cleanup' original_fault
-check replace 'cleanup' cleanup_fault
+check preserve 'cleanup' 'RuntimeError: original_fault at 2:5'
+check replace 'cleanup' 'RuntimeError: cleanup_fault at 13:9'
 check cancel $'started\ntrue\ncleanup\ncaught\ndone'
-check cancel_error 'true' CancelledError
+check cancel_error 'true' 'CancelledError: awaited task cancelled at 6:1'
 echo "Failed: $failed"
 exit "$failed"
