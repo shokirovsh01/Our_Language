@@ -1,0 +1,17 @@
+{
+  "name": "zyron-language",
+  "displayName": "ZYRON — подсказки для .zy",
+  "version": "0.1.0",
+  "publisher": "shokirovsh01",
+  "description": "Подсветка ZYRON, автодополнение и справка на русском языке.",
+  "engines": {"vscode": "^1.85.0"},
+  "categories": ["Programming Languages", "Snippets"],
+  "activationEvents": ["onLanguage:zyron"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [{"id":"zyron","aliases":["ZYRON","zyron"],"extensions":[".zy"],"configuration":"./language.json"}],
+    "grammars": [{"language":"zyron","scopeName":"source.zyron","path":"./grammar.json"}],
+    "snippets": [{"language":"zyron","path":"./snippets.json"}],
+    "configurationDefaults": {"[zyron]":{"editor.insertSpaces":true,"editor.tabSize":4,"editor.autoIndent":"full"}}
+  }
+}
