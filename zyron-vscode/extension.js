@@ -46,6 +46,7 @@ function context(doc,pos){
 }
 const signature=(n,e)=>e.args===undefined?n:n+'('+e.args+')';
 exports.activate=ctx=>{
+ require('./compiler').register(ctx);
  ctx.subscriptions.push(v.languages.registerCompletionItemProvider('zyron',{
   provideCompletionItems(doc,pos){
    const after=doc.lineAt(pos.line).text.slice(pos.character);
