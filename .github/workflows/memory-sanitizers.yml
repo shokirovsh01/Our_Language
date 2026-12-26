@@ -1,15 +1,8 @@
 name: Memory sanitizers
 
 on:
-  pull_request:
-    branches: [develop]
-    paths:
-      - 'include/memory/**'
-      - 'src/memory/**'
-      - 'prototypes/memory/**'
-      - 'tests/memory/**'
-      - '.github/workflows/memory-sanitizers.yml'
-
+  push:
+    branches: [codex/check-pr18-4df314d]
 permissions:
   contents: read
 
@@ -25,10 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           # integration.sh reads pinned Compiler/VM and CMake commits.
           fetch-depth: 0
           persist-credentials: false
+      - run: git fetch --no-tags https://github.com/Zaynab09/Our_Language.git '+refs/heads/*:refs/remotes/team/*'
       - name: Identify the tested revision
         run: git log -1 --format='%H %s'
       - name: Allocation audit

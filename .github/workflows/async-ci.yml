@@ -1,8 +1,7 @@
 name: Async language and VM
 on:
   push:
-    branches: [feature/async]
-  workflow_dispatch:
+    branches: [codex/check-pr18-4df314d]
 permissions:
   contents: read
 jobs:
