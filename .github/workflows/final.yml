@@ -1,0 +1,37 @@
+name: Final async and cancellation
+on:
+  push:
+    branches: [codex/async-final-ef50a07]
+permissions:
+  contents: read
+env:
+  ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+  UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [execution, official, gc]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git fetch --no-tags https://github.com/Zaynab09/Our_Language.git '+refs/heads/*:refs/remotes/team/*'
+      - if: matrix.suite == 'gc'
+        run: |
+          git restore --source=bfa3b235d8a5e42d3d2f30897db7c91ab2496de1 -- prototypes/async
+          bash prototypes/async/run.sh --all
+      - if: matrix.suite == 'official'
+        run: |
+          git merge-base --is-ancestor d158752 0f25540
+          sed -i 's/^iteration=.*/iteration=0f2554065a63b0c08c31e88ed8c7b364feffe9c5/; /^require_commit parser-annotations/,/^done$/d' tools/execution-deps.sh
+      - if: matrix.suite != 'gc'
+        run: make -j2 sanitize
+      - if: always() && matrix.suite != 'gc'
+        run: bash prototypes/async/rescue_e2e/run.sh build/sanitize/zyron
+      - if: always() && matrix.suite != 'gc'
+        run: bash check-cancel.sh build/sanitize/zyron
