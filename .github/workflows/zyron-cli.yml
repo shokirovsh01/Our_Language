@@ -1,0 +1,28 @@
+name: Build ZYRON CLI for editor
+on:
+  push:
+    branches: [codex/zyron-vscode]
+    paths: ['.github/workflows/zyron-cli.yml', 'tools/editor-win.h']
+permissions:
+  contents: read
+jobs:
+  windows-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git fetch https://github.com/Zaynab09/Our_Language.git '+refs/heads/*:refs/remotes/team/*'
+          git worktree add --detach vm 4cb4376312ffb13448bff05174da39dc7199bbdb
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+          cd vm
+          cp ../tools/editor-win.h src/cli/
+          sed -i '/#include <sys\/stat.h>/a #include "editor-win.h"' src/cli/{loader,main}.c
+          make -j3 CC=x86_64-w64-mingw32-gcc-posix WARNINGS="-std=c17 -Wall" LDFLAGS="-static -s -Wl,--stack,33554432"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zyron-win-x64
+          path: vm/build/zyron.exe
+          if-no-files-found: error
