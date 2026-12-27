@@ -1,0 +1,50 @@
+name: Apple Silicon cross-build
+on:
+  push:
+    branches: [feature/stdlib-platforms]
+    paths: ['.github/workflows/apple-cross.yml', 'tools/mac-libs.cjs']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: compiler
+          create-args: -c conda-forge glib-tools
+          generate-run-shell: true
+          init-shell: none
+      - name: Build and inspect ARM64 binaries without executing them
+        shell: micromamba-shell {0}
+        run: |
+          set -e
+          arm="$RUNNER_TEMP/arm64"
+          micromamba create -y -p "$arm" --platform osx-arm64 -c conda-forge \
+            ca-certificates jansson 'libsoup=3.*' gtk3 glib-networking libsqlite glib-tools zlib libffi pcre2 freetype expat libpng bzip2
+          glib-compile-schemas "$arm/share/glib-2.0/schemas"
+          export ZY_MAC_PREFIX="$arm"
+          export LDFLAGS="-L$arm/lib -Wl,-headerpad_max_install_names -Wl,-rpath,@executable_path/lib"
+          make -j3 native CC="clang -target arm64-apple-macos13"
+          CONDA_PREFIX="$arm" node tools/mac-libs.cjs
+          find zyron-vscode/bin -type f \( -name zyron -o -name '*.dylib' -o -name '*.so' \) -print0 |
+            while IFS= read -r -d '' f; do
+              lipo "$f" -verify_arch arm64
+              codesign --verify "$f"
+            done
+      - run: |
+          cp -R stdlib zyron-vscode/
+          cd zyron-vscode
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies --allow-missing-repository --skip-license --target darwin-arm64 -o ../zyron-0.3.0-darwin-arm64.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darwin-arm64-cross-untested
+          path: '*.vsix'
+          if-no-files-found: error
