@@ -12,7 +12,7 @@ jobs:
         include:
           - {os: ubuntu-22.04, target: linux-x64}
           - {os: windows-2022, target: win32-x64}
-          - {os: macos-latest, target: darwin-arm64}
+          - {os: macos-26, target: darwin-arm64}
           - {os: macos-15-intel, target: darwin-x64}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
@@ -28,10 +28,22 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libjansson-dev libsoup-3.0-dev libgtk-3-dev libsqlite3-dev glib-networking xvfb xauth
       - if: runner.os == 'macOS'
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: native
+          create-args: >-
+            -c conda-forge
+            jansson libsoup=3.* gtk3 glib-networking glib-tools libsqlite pkg-config
+          init-shell: none
+          generate-run-shell: true
+      - if: runner.os == 'macOS'
+        shell: micromamba-shell {0}
         run: |
-          export HOMEBREW_NO_AUTO_UPDATE=1
-          brew install jansson libsoup gtk+3 glib-networking pkgconf
-          echo "PKG_CONFIG_PATH=$(brew --prefix)/lib/pkgconfig:$(brew --prefix)/share/pkgconfig:$(brew --prefix sqlite)/lib/pkgconfig" >> "$GITHUB_ENV"
+          export PKG_CONFIG_PATH="$CONDA_PREFIX/lib/pkgconfig:$CONDA_PREFIX/share/pkgconfig"
+          export LDFLAGS="-L$CONDA_PREFIX/lib -Wl,-headerpad_max_install_names -Wl,-rpath,@executable_path/lib"
+          glib-compile-schemas "$CONDA_PREFIX/share/glib-2.0/schemas"
+          make -j3 native CC=cc
+          node tools/mac-libs.cjs
       - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
@@ -51,7 +63,7 @@ jobs:
         run: |
           make -j3 native
           bash tools/windows-libs.sh
-      - if: runner.os != 'Windows'
+      - if: runner.os == 'Linux'
         run: |
           make -j3 native CC=cc
           mkdir -p zyron-vscode/bin
@@ -65,10 +77,16 @@ jobs:
           cd ..
           mkdir unpack
           if [[ $TARGET == win32-* ]]; then
-            tar.exe -xf "zyron-0.3.0-$TARGET.vsix" -C unpack
+            7z x "zyron-0.3.0-$TARGET.vsix" -ounpack -y
           else
             unzip -q "zyron-0.3.0-$TARGET.vsix" -d unpack
           fi
+      - name: Keep test package for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.target }}
+          path: '*.vsix'
+          retention-days: 1
       - name: Test extracted VSIX
         shell: bash
         run: |

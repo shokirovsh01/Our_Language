@@ -19,17 +19,14 @@ function compiler(ctx) {
 
 function runtime(ctx, exe) {
   const env = {...process.env};
-  if (process.platform === 'win32' && !config().get('compilerPath', '').trim()) {
+  if (process.platform !== 'linux' && !config().get('compilerPath', '').trim()) {
     const bin = path.dirname(exe);
     env.GSETTINGS_SCHEMA_DIR = path.join(bin,'share/glib-2.0/schemas');
     env.GIO_EXTRA_MODULES = path.join(bin,'lib/gio/modules');
     const cert = path.join(bin,'ca-bundle.crt');
     if (fs.existsSync(cert)) env.SSL_CERT_FILE = cert;
   }
-  if (process.platform === 'darwin') {
-    const prefix = process.arch === 'arm64' ? '/opt/homebrew' : '/usr/local';
-    env.XDG_DATA_DIRS = [prefix + '/share', env.XDG_DATA_DIRS || '/usr/local/share:/usr/share'].join(':');
-  }
+
   return env;
 }
 

@@ -6,7 +6,7 @@
 
 - Windows x64 — библиотеки поставляются с компилятором.
 - Ubuntu 22.04/24.04 x64 — установите libjansson4, libsoup-3.0-0, libgtk-3-0, libsqlite3-0 и glib-networking.
-- macOS — установите через Homebrew пакеты jansson, libsoup, gtk+3, glib-networking, sqlite для архитектуры VS Code.
+- macOS — выберите сборку arm64 или x64 под архитектуру VS Code.
 
 ```zy
 use asyncio

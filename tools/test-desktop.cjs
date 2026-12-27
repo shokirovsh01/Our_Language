@@ -13,11 +13,10 @@ const lib = path.join(root,'stdlib');
 const read = p => fs.readFileSync(p,'utf8').replace(/\r\n/g,'\n');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'zyron test '));
 const env = {...process.env, ZY_TEST:'yes', NO_PROXY:'127.0.0.1'};
-if (process.platform === 'win32') {
+if (process.platform !== 'linux') {
   env.GSETTINGS_SCHEMA_DIR = path.join(bin,'share/glib-2.0/schemas');
   env.GIO_EXTRA_MODULES = path.join(bin,'lib/gio/modules');
 }
-if (process.platform === 'darwin') env.XDG_DATA_DIRS = (process.arch === 'arm64' ? '/opt/homebrew' : '/usr/local') + '/share:/usr/share';
 async function cli(cwd,...args) {
   const {stdout} = await exec(exe,args,{cwd,env,windowsHide:true,timeout:30000});
   return stdout.replace(/\r\n/g,'\n');
