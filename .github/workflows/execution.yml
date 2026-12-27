@@ -2,14 +2,14 @@ name: ZYRON execution
 
 on:
   push:
-    branches: [feature/execution, feature/stdlib-asyncio, feature/stdlib, feature/stdlib-native]
+    branches: [feature/execution, feature/stdlib-asyncio, feature/stdlib, feature/stdlib-native, feature/stdlib-platforms]
 
 permissions:
   contents: read
 
 jobs:
   native:
-    if: github.ref == 'refs/heads/feature/stdlib-native'
+    if: github.ref == 'refs/heads/feature/stdlib-native' || github.ref == 'refs/heads/feature/stdlib-platforms'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -35,7 +35,7 @@ jobs:
           xvfb-run -a bash tests/stdlib/check.sh
           bash tests/asyncio/run.sh "$ZYRON_BIN"
   memory:
-    if: github.ref == 'refs/heads/feature/stdlib-native'
+    if: github.ref == 'refs/heads/feature/stdlib-native' || github.ref == 'refs/heads/feature/stdlib-platforms'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

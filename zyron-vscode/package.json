@@ -1,7 +1,7 @@
 {
   "name": "zyron-language",
   "displayName": "ZYRON — подсказки для .zy",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "icon": "zyron.png",
   "capabilities": {"untrustedWorkspaces":{"supported":"limited","restrictedConfigurations":["zyron.compilerPath"]}},
   "publisher": "shokirovsh01",

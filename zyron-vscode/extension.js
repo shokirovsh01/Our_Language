@@ -17,6 +17,22 @@ const help = {
 };
 const calls={show:'value',cancel:'task',iter:'items',next:'iterator',span:'start, end'};
 const K=v.CompletionItemKind;
+const modules=new Map();
+function loadModules(ctx){
+ const fs=require('node:fs'),path=require('node:path');
+ const folder=ctx.asAbsolutePath('stdlib');
+ if(!fs.existsSync(folder))return;
+ for(const file of fs.readdirSync(folder).filter(f=>f.endsWith('.zy'))){
+  const name=file.slice(0,-3),members=new Map();
+  const source=fs.readFileSync(path.join(folder,file),'utf8');
+  for(const match of source.matchAll(/^(async func|func|blueprint)\s+(\w+)(?:\(([^)]*)\))?/gm)){
+   const cls=match[1]==='blueprint';
+   const init=cls&&source.slice(match.index+match[0].length).match(/^:\s+func init\(this(?:,\s*([^)]*))?\)/);
+   members.set(match[2],{kind:cls?K.Class:K.Function,info:name+' · '+match[1],args:cls?(init?.[1]||''):match[3]});
+  }
+  modules.set(name,{kind:K.Module,info:'Модуль ZYRON · '+name,members});
+ }
+}
 function context(doc,pos){
  const entries=new Map(Object.entries(help).map(([name,info])=>[name,{info,kind:K.Keyword}]));
  for(const [name,args] of Object.entries(calls))
@@ -35,6 +51,13 @@ function context(doc,pos){
      code+=s[j];
    }
    if(i===pos.line&&(block||quote))return;
+   if(i===pos.line){
+    if(/^\s*use\s+\w*$/.test(code))return modules;
+    const member=code.match(/\b(\w+)\.\w*$/);
+    if(member)return entries.get(member[1])?.members;
+   }
+   const imported=code.match(/^\s*use\s+(\w+)\s*$/);
+   if(imported&&modules.has(imported[1]))entries.set(imported[1],modules.get(imported[1]));
    const f=code.match(/^\s*(async\s+)?func\s+(\w+)\s*\(([^)]*)\)/);
    const a=code.match(/^\s*(?:seal\s+)?(\w+)(?:\s*:\s*\w+)?\s*=(?!=)/);
    const c=code.match(/^\s*blueprint\s+(\w+)/);
@@ -46,9 +69,11 @@ function context(doc,pos){
 }
 const signature=(n,e)=>e.args===undefined?n:n+'('+e.args+')';
 exports.activate=ctx=>{
+ loadModules(ctx);
  require('./compiler').register(ctx);
  ctx.subscriptions.push(v.languages.registerCompletionItemProvider('zyron',{
-  provideCompletionItems(doc,pos){
+  provideCompletionItems(doc,pos,token,request){
+   if(request?.triggerCharacter===' '&&!/^\s*use\s+$/.test(doc.lineAt(pos.line).text.slice(0,pos.character)))return;
    const after=doc.lineAt(pos.line).text.slice(pos.character);
    return Array.from(context(doc,pos)||[],([name,e])=>{
     const item=new v.CompletionItem(name,e.kind);
@@ -60,7 +85,7 @@ exports.activate=ctx=>{
     return item;
    });
   }
- }),v.languages.registerHoverProvider('zyron',{
+ },'.',' '),v.languages.registerHoverProvider('zyron',{
   provideHover(doc,pos){
    const range=doc.getWordRangeAtPosition(pos);
    if(!range)return;

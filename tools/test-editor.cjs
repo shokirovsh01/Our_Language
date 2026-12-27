@@ -41,6 +41,12 @@ exports.run = async function() {
       assert.equal(doc.languageId,'zyron');
       return doc;
     }
+    const hints=await open('modules','use math\nuse random\nuse asyncio\nuse \nmath.\nrandom.\nasyncio.\n');
+    for(const [line,want] of [[3,'math'],[4,'sqrt'],[5,'integer'],[6,'sleep']]){
+      const items=await vscode.commands.executeCommand('vscode.executeCompletionItemProvider',hints.uri,hints.lineAt(line).range.end);
+      assert(items.items.some(x=>x.label===want),want);
+      if(line===3)assert.equal(items.items.filter(x=>x.kind===vscode.CompletionItemKind.Module).length,27);
+    }
     const doc=await open('пример', 'use math\nuse asyncio\nuse fs\nawait asyncio.sleep(2)\nfs.write("answer.txt", text(math.floor(math.sqrt(81))))\n');
     assert.equal(await vscode.commands.executeCommand('zyron.check'),true);
     const items=await vscode.commands.executeCommand('vscode.executeCompletionItemProvider',doc.uri,new vscode.Position(0,0));

@@ -80,20 +80,15 @@ jobs:
         run: |
           cp -R stdlib zyron-vscode/
           cd zyron-vscode
-          npx --yes @vscode/vsce@4.1.1 package --no-dependencies --allow-missing-repository --skip-license --target "$TARGET" -o "../zyron-0.3.0-$TARGET.vsix"
+          version=$(node -p "require('./package.json').version")
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies --allow-missing-repository --skip-license --target "$TARGET" -o "../zyron-$version-$TARGET.vsix"
           cd ..
           mkdir unpack
           if [[ $TARGET == win32-* ]]; then
-            7z x "zyron-0.3.0-$TARGET.vsix" -ounpack -y
+            7z x "zyron-$version-$TARGET.vsix" -ounpack -y
           else
-            unzip -q "zyron-0.3.0-$TARGET.vsix" -d unpack
+            unzip -q "zyron-$version-$TARGET.vsix" -d unpack
           fi
-      - name: Keep test package for inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: candidate-${{ matrix.target }}
-          path: '*.vsix'
-          retention-days: 1
       - name: Test extracted VSIX
         shell: bash
         run: |
@@ -102,12 +97,6 @@ jobs:
           else
             node tools/test-desktop.cjs unpack/extension
           fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zyron-${{ matrix.target }}
-          path: '*.vsix'
-          if-no-files-found: error
-
       - name: Verify commands inside VS Code
         shell: bash
         run: |
@@ -117,3 +106,8 @@ jobs:
           else
             node tools/test-editor.cjs
           fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zyron-${{ matrix.target }}
+          path: '*.vsix'
+          if-no-files-found: error
