@@ -99,6 +99,24 @@ def serve(routes, port, count):
             self.end_headers()
             self.wfile.write(data)
 
+        def do_POST(self):
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 <= size <= LIMIT:
+                self.send_error(413)
+                return
+            try:
+                payload = json.loads(self.rfile.read(size))
+            except ValueError:
+                self.send_error(400)
+                return
+            if self.path not in routes:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"data": payload, "result": routes[self.path]}).encode())
+
     with HTTPServer(("127.0.0.1", port), Handler) as server:
         server.timeout = 10
         for _ in range(count):

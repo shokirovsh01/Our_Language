@@ -19,6 +19,29 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y python3-dev python3-tk xvfb xauth
       - run: make -j3 hosted
       - run: xvfb-run -a python3 tests/stdlib/check.py
+      - name: Test hosted bridge under ASan and UBSan with aggressive VM GC
+        env:
+          ZYRON_BIN: build/host-san/zyron
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          make -j3 HOSTED=1 BUILD=build/host-san LDFLAGS=-no-pie \
+            CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -DZY_EXEC_GC_BUDGET=1" all
+          xvfb-run -a python3 tests/stdlib/check.py
+          bash tests/asyncio/run.sh "$ZYRON_BIN"
+  memory:
+    if: github.ref == 'refs/heads/feature/stdlib'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash tests/memory/run.sh audit
+      - run: bash tests/memory/run.sh sanitize
+      - run: bash tests/memory/integration.sh sanitize
+      - run: bash tests/memory/integration.sh cmake sanitize
   execution:
     name: Compiler, VM and sanitizers
     runs-on: ubuntu-24.04

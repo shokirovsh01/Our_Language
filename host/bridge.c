@@ -42,9 +42,10 @@ static bool init_host(void)
     return dispatch != NULL;
 }
 
-static PyObject *to_host(ZyValue v, unsigned depth)
+static PyObject *to_host(ZyValue v, unsigned depth, size_t *budget)
 {
-    if (depth > 32) return NULL;
+    if (depth > 32 || !*budget) return NULL;
+    --*budget;
     switch (v.tag) {
     case ZY_VALUE_NIL: Py_RETURN_NONE;
     case ZY_VALUE_LOGIC: return PyBool_FromLong(v.as.logic);
@@ -71,8 +72,8 @@ static PyObject *to_host(ZyValue v, unsigned depth)
         const void *key = NULL, *item = NULL;
         ZyCollStatus status = map ? zy_map_next(data, &cursor, &key, &item)
                                   : zy_list_get(data, i, &item);
-        PyObject *k = key ? to_host(*(const ZyValue *)key, depth + 1) : NULL;
-        PyObject *x = status == ZY_COLL_OK ? to_host(*(const ZyValue *)item, depth + 1) : NULL;
+        PyObject *k = key ? to_host(*(const ZyValue *)key, depth + 1, budget) : NULL;
+        PyObject *x = status == ZY_COLL_OK ? to_host(*(const ZyValue *)item, depth + 1, budget) : NULL;
         int rc = !x || (map && !k) ? -1 :
             (map ? PyDict_SetItem(result, k, x) : PyList_Append(result, x));
         Py_XDECREF(k);
@@ -139,9 +140,10 @@ bool zy_host_call(VM *vm, const ZyValue *args, ZyValue *out)
         if (Py_IsInitialized()) PyErr_Print();
         return zy_vm_error(vm, ZY_ERROR_RUNTIME, "cannot initialize standard library");
     }
-    PyObject *name = to_host(args[0], 0);
+    size_t budget = 1000000;
+    PyObject *name = to_host(args[0], 0, &budget);
     PyObject *fn = name && PyUnicode_Check(name) ? PyDict_GetItem(dispatch, name) : NULL;
-    PyObject *params = fn ? to_host(args[1], 0) : NULL;
+    PyObject *params = fn ? to_host(args[1], 0, &budget) : NULL;
     PyObject *tuple = params && PyList_Check(params) ? PyList_AsTuple(params) : NULL;
     PyObject *result = tuple ? PyObject_CallObject(fn, tuple) : NULL;
     bool ok = result && from_host(vm->state.heap, result, out, 0);

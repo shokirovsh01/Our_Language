@@ -7,7 +7,7 @@ import tempfile
 import threading
 import time
 
-vm = Path("build/hosted/zyron").resolve()
+vm = Path(os.getenv("ZYRON_BIN", "build/hosted/zyron")).resolve()
 stdlib = Path("stdlib").resolve()
 os.environ["ZY_TEST"] = "yes"
 os.environ["NO_PROXY"] = "127.0.0.1"
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as tmp:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        Path("server.zy").write_text('use zyweb\nzyweb.serve({"/": 42}, %d, 1)\n' % port)
+        Path("server.zy").write_text('use zyweb\nzyweb.serve({"/": 42}, %d, 2)\n' % port)
         run("compile", "server.zy")
         ext = ".zy" if mode == "run" else ".zybc"
         dirs = ["-I", str(stdlib)] if mode == "run" else []
@@ -45,6 +45,29 @@ with tempfile.TemporaryDirectory() as tmp:
                 threading.Thread(target=exchange, args=(sock,), daemon=True).start()
                 imports = "".join("use " + m.stem + "\n" for m in modules if m.stem != "asyncio")
                 program = imports + """
+testing.equal(math.floor(math.pow(2, 3)), 8)
+testing.equal(math.ceil(1.3), 2)
+testing.equal(math.sin(0), 0.0)
+testing.equal(math.cos(0), 1.0)
+testing.equal(math.pi() > 3, true)
+testing.equal(random.choice([4]), 4)
+testing.equal(random.unit() < 1.0, true)
+testing.equal(time.now() > 0, true)
+testing.equal(len(datetime.now()) > 10, true)
+testing.equal(len(os.platform()) > 0, true)
+testing.equal(len(os.listdir(".")) > 0, true)
+testing.equal(fs.exists("demo.zy"), true)
+testing.equal(path.dirname("one/two"), "one")
+testing.equal(string.join("-", string.split("a,b", ",")), "a-b")
+testing.equal(string.replace(string.strip(" test "), "t", "a"), "aesa")
+testing.equal(string.lower("AB"), "ab")
+testing.equal(collections.unique(["a","a","b"])[1], "b")
+testing.equal(regex.findall("[0-9]", "a1")[0], "1")
+testing.equal(regex.replace("foo", "bar", "foo"), "bar")
+testing.equal(len(crypto.token(8)), 16)
+testing.equal(len(crypto.hmac("test", "msg")), 64)
+testing.equal(socket.resolve("127.0.0.1"), "127.0.0.1")
+logging.warning("test")
 testing.equal(math.sqrt(81), 9.0)
 testing.equal(random.integer(7, 7), 7)
 a = time.monotonic()
@@ -78,7 +101,25 @@ attempt:
 rescue:
     show("caught")
 testing.equal(socket.exchange("127.0.0.1", TCPPORT, "hi"), "HI")
+reply = http.post("http://127.0.0.1:WEBPORT/", {"id": 8})
+testing.equal(json.loads(reply)["data"]["id"], 8)
 testing.equal(http.get("http://127.0.0.1:WEBPORT/"), "42")
+attempt:
+    zybot.me("")
+rescue:
+    show("invalid token")
+attempt:
+    zybot.send("", 0, "offline")
+rescue:
+    show("invalid token")
+attempt:
+    zypm.install("demo.zy", "vendorMODE")
+rescue:
+    show("protected")
+attempt:
+    testing.equal(1, 2)
+rescue:
+    show("unequal")
 show("passed")
 """
                 Path("main.zy").write_text(program.replace("MODE", mode)
@@ -87,7 +128,7 @@ show("passed")
                 time.sleep(0.3)
                 result = subprocess.check_output([vm, mode, "main" + ext, *dirs],
                                                  text=True, timeout=25)
-                assert result == "caught\npassed\n", result
+                assert result == "caught\ninvalid token\ninvalid token\nprotected\nunequal\npassed\n", result
                 assert proc.wait(timeout=3) == 0
         finally:
             if proc.poll() is None:
