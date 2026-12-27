@@ -11,3 +11,9 @@ timeout
 true true
 true true
 true false
+bad delay
+bad task
+bad release
+failed before deadline
+reader cancelled
+99

@@ -94,7 +94,7 @@ ZyValueStep zy_vm_await(VM *vm, ZyValue value, ZyDiagnosticSpan span)
 static uint64_t clock_ms(void)
 {
 #ifdef _WIN32
-    return GetTickCount64();
+    return GetTickCount64() + 1;
 #else
     struct timespec now;
     if (clock_gettime(CLOCK_MONOTONIC, &now)) return 0;

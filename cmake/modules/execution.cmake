@@ -55,6 +55,10 @@ if(UNIX)
                  "$<TARGET_FILE:zyron>")
         add_test(NAME execution.programs COMMAND sh "${PROJECT_SOURCE_DIR}/tests/execution/test_programs.sh"
                  "$<TARGET_FILE:zyron>")
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            add_test(NAME execution.asyncio COMMAND bash tests/asyncio/run.sh "$<TARGET_FILE:zyron>")
+            set_tests_properties(execution.asyncio PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" TIMEOUT 30)
+        endif()
         # LeakSanitizer exits once per CLI process in each .zy round trip.
         set_tests_properties(execution.cli execution.programs PROPERTIES TIMEOUT 120)
     endif()

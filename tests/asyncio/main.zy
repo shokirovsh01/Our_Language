@@ -54,3 +54,26 @@ await asyncio.sleep(3)
 event.set()
 event.clear()
 show(await listener, event.is_set())
+
+attempt:
+    await asyncio.sleep(-1)
+rescue:
+    show("bad delay")
+attempt:
+    asyncio.create_task(9)
+rescue:
+    show("bad task")
+attempt:
+    lock.release()
+rescue:
+    show("bad release")
+attempt:
+    await asyncio.timeout(fail(), 60000)
+rescue:
+    show("failed before deadline")
+attempt:
+    await asyncio.timeout(q.get(), 5)
+rescue:
+    show("reader cancelled")
+await q.put(99)
+show(await q.get())
