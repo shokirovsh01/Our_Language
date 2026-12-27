@@ -33,7 +33,7 @@ jobs:
           environment-name: native
           create-args: >-
             -c conda-forge
-            jansson libsoup=3.* gtk3 glib-networking glib-tools libsqlite pkg-config zlib libffi pcre2 libfreetype-devel
+            jansson libsoup=3.* gtk3 glib-networking glib-tools libsqlite pkg-config zlib libffi pcre2 freetype
           cache-environment: true
           init-shell: none
           generate-run-shell: true
