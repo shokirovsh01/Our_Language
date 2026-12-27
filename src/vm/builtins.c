@@ -121,6 +121,12 @@ bool zy_vm_call_builtin(VM *vm, ZyBuiltin id, size_t argc)
             return zy_vm_error(vm, ZY_ERROR_OVERFLOW, "value out of range for %s", info->fn.name);
         break;
     case ZY_BUILTIN_TEXT: status = zy_value_to_text(vm->state.heap, args[0], &result); break;
+    case ZY_BUILTIN_DELAY:
+    case ZY_BUILTIN_TASK:
+        if (!zy_vm_task_arg(vm, args[0], argc == 2 ? &args[1] : NULL)) return false;
+        result = args[0];
+        break;
+    case ZY_BUILTIN_INTERRUPT:
     case ZY_BUILTIN_CANCEL:
         if (!zy_vm_cancel(vm)) return false;
         result = vm->state.stack[slot + 1];

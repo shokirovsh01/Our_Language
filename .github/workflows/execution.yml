@@ -2,7 +2,7 @@ name: ZYRON execution
 
 on:
   push:
-    branches: [feature/execution]
+    branches: [feature/execution, feature/stdlib-asyncio]
 
 permissions:
   contents: read

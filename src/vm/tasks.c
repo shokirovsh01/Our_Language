@@ -1,4 +1,13 @@
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "vm_internal.h"
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <errno.h>
+#include <time.h>
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -21,7 +30,8 @@ struct Task {
     ZyDiagnosticSpan span;
     size_t await_ip;
     ZyExecError error;
-    bool interrupted;
+    bool interrupted, started;
+    uint64_t deadline;
 };
 
 struct ZyVmLoop {
@@ -81,6 +91,66 @@ ZyValueStep zy_vm_await(VM *vm, ZyValue value, ZyDiagnosticSpan span)
     return (ZyValueStep){ZY_AWAIT, target, zy_nil()};
 }
 
+static uint64_t clock_ms(void)
+{
+#ifdef _WIN32
+    return GetTickCount64();
+#else
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now)) return 0;
+    return (uint64_t)now.tv_sec * 1000 + (uint64_t)now.tv_nsec / 1000000 + 1;
+#endif
+}
+
+bool zy_vm_task_arg(VM *vm, ZyValue value, const ZyValue *delay)
+{
+    Task *task = task_view(value);
+    if (!task) return zy_vm_error(vm, ZY_ERROR_TYPE, "expected task");
+    if (!delay) return true;
+    if (task->started || task->deadline || task->interrupted)
+        return zy_vm_error(vm, ZY_ERROR_RUNTIME, "expected new task");
+    if (delay->tag != ZY_VALUE_WHOLE)
+        return zy_vm_error(vm, ZY_ERROR_TYPE, "milliseconds must be whole");
+    if (delay->as.whole < 0 || delay->as.whole > INT32_MAX)
+        return zy_vm_error(vm, ZY_ERROR_VALUE, "invalid milliseconds");
+    uint64_t now = clock_ms();
+    if (!now) return zy_vm_error(vm, ZY_ERROR_RUNTIME, "clock unavailable");
+    task->deadline = now + (uint64_t)delay->as.whole;
+    return true;
+}
+
+/* Timers live on traced tasks. Only sleep when the ready queue is empty. */
+static bool poll_timers(struct ZyVmLoop *loop)
+{
+    for (;;) {
+        uint64_t next = UINT64_MAX;
+        for (Task *t = loop->children; t; t = t->next)
+            if (t->deadline && t->started && t->deadline < next) next = t->deadline;
+        if (next == UINT64_MAX) return loop->scheduler.ready.head != NULL;
+        uint64_t now = clock_ms();
+        if (!now) break;
+        if (now >= next) {
+            for (Task *t = loop->children; t; t = t->next) {
+                if (t->deadline && t->started && t->deadline <= now) {
+                    t->deadline = 0;
+                    zy_wake(&t->owner.gc.task);
+                }
+            }
+            return loop->scheduler.ready.head != NULL;
+        }
+        if (loop->scheduler.ready.head) return true;
+        uint64_t ms = next - now;
+#ifdef _WIN32
+        Sleep((DWORD)ms);
+#else
+        struct timespec delay = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
+        if (nanosleep(&delay, NULL) && errno != EINTR) break;
+#endif
+    }
+    zy_exec_error(&loop->fatal, 0, "timer unavailable");
+    return false;
+}
+
 bool zy_vm_cancel(VM *vm)
 {
     ZyValue *slot = &vm->state.stack[vm->state.top - 1];
@@ -88,7 +158,10 @@ bool zy_vm_cancel(VM *vm)
     if (!task) return zy_vm_error(vm, ZY_ERROR_TYPE, "cancel expects a task");
     /* A hard zy_cancel would discard the frame before ensure can run. */
     bool requested = !task->interrupted && zy_task_interrupt(&task->owner.gc.task);
-    if (requested) task->interrupted = true;
+    if (requested) {
+        task->interrupted = true;
+        task->deadline = 0;
+    }
     *slot = zy_logic(requested);
     return true;
 }
@@ -105,6 +178,9 @@ static ZyValueStep resume(ZyAsyncStack *stack, void *context, ZySignal signal, Z
     vm->ip = task->await_ip;
     if (loop->fatal.message[0]) return (ZyValueStep){ZY_ABORT, NULL, zy_nil()};
 
+    task->started = true;
+    if (task->deadline && signal == ZY_START)
+        return (ZyValueStep){ZY_PARK, NULL, zy_nil()};
     if (signal == ZY_START && task->awaited) {
         signal = task->awaited->outcome;
         input = task->awaited->result;
@@ -225,7 +301,7 @@ bool zy_vm_run_tasks(VM *vm)
     if (!schedule(vm, &root)) {
         zy_exec_error(&loop.fatal, 0, "MemoryError: scheduling module");
     } else {
-        while (loop.scheduler.ready.head && !loop.fatal.message[0]) {
+        while (!loop.fatal.message[0] && poll_timers(&loop)) {
             loop.current = NULL;
             if (!zy_run_batch(&loop.scheduler, 1) || !loop.current) {
                 zy_exec_error(&loop.fatal, 0, "InternalError: cannot resume task");

@@ -11,3 +11,7 @@ ZY_BUILTIN(WHOLE,  "whole",  1, 1)
 ZY_BUILTIN(REAL,   "real",   1, 1)
 ZY_BUILTIN(TEXT,   "text",   1, 1)
 ZY_BUILTIN(SET,    "set",    0, 1)
+
+ZY_BUILTIN(DELAY, "_async_delay", 2, 2)
+ZY_BUILTIN(TASK, "_async_task", 1, 1)
+ZY_BUILTIN(INTERRUPT, "_async_cancel", 1, 1)
