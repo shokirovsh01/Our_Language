@@ -4,12 +4,26 @@ const fs = require('node:fs');
 const os = require('node:os');
 
 if (require.main === module) {
-  const {runTests} = require('@vscode/test-electron');
-  runTests({
-    extensionDevelopmentPath: path.resolve('unpack/extension'),
-    extensionTestsPath: __filename,
-    launchArgs: ['--no-sandbox','--disable-gpu','--disable-workspace-trust','--skip-welcome']
-  }).catch(e => {console.error(e); process.exitCode=1;});
+  const {runTests,downloadAndUnzipVSCode} = require('@vscode/test-electron');
+  async function launch() {
+    let vscodeExecutablePath = await downloadAndUnzipVSCode('stable');
+    if (process.platform === 'darwin' && !fs.existsSync(vscodeExecutablePath)) {
+      const dir = path.resolve(path.dirname(vscodeExecutablePath), '../../..');
+      const app = fs.readdirSync(dir).find(entry=>entry.endsWith('.app'));
+      assert(app, 'No VS Code application in '+dir);
+      const contents = path.join(dir,app,'Contents');
+      const exe = require('node:child_process').execFileSync('/usr/libexec/PlistBuddy',
+        ['-c','Print :CFBundleExecutable',path.join(contents,'Info.plist')],{encoding:'utf8'}).trim();
+      vscodeExecutablePath = path.join(contents,'MacOS',exe);
+    }
+    await runTests({
+      vscodeExecutablePath,
+      extensionDevelopmentPath: path.resolve('unpack/extension'),
+      extensionTestsPath: __filename,
+      launchArgs: ['--no-sandbox','--disable-gpu','--disable-workspace-trust','--skip-welcome']
+    });
+  }
+  launch().catch(e => {console.error(e); process.exitCode=1;});
 }
 
 exports.run = async function() {
