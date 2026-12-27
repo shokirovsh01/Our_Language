@@ -12,7 +12,7 @@ jobs:
         include:
           - {os: ubuntu-22.04, target: linux-x64}
           - {os: windows-2022, target: win32-x64}
-          - {os: macos-15, target: darwin-arm64}
+          - {os: macos-latest, target: darwin-arm64}
           - {os: macos-15-intel, target: darwin-x64}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
@@ -63,7 +63,12 @@ jobs:
           cd zyron-vscode
           npx --yes @vscode/vsce@4.1.1 package --no-dependencies --allow-missing-repository --skip-license --target "$TARGET" -o "../zyron-0.3.0-$TARGET.vsix"
           cd ..
-          unzip -q "zyron-0.3.0-$TARGET.vsix" -d unpack
+          mkdir unpack
+          if [[ $TARGET == win32-* ]]; then
+            tar.exe -xf "zyron-0.3.0-$TARGET.vsix" -C unpack
+          else
+            unzip -q "zyron-0.3.0-$TARGET.vsix" -d unpack
+          fi
       - name: Test extracted VSIX
         shell: bash
         run: |
