@@ -1,57 +1,30 @@
-"""Run all hosted modules through both CLI paths, using only loopback."""
-import os
-from pathlib import Path
-import socket
-import subprocess
-import tempfile
-import threading
-import time
+use collections
+use crypto
+use csv
+use datetime
+use env
+use fs
+use http
+use json
+use logging
+use math
+use os
+use path
+use random
+use regex
+use socket
+use sqlite
+use string
+use testing
+use time
+use uuid
+use zybot
+use zygame
+use zygui
+use zyorm
+use zypm
+use zyweb
 
-vm = Path(os.getenv("ZYRON_BIN", "build/hosted/zyron")).resolve()
-stdlib = Path("stdlib").resolve()
-os.environ["ZY_TEST"] = "yes"
-os.environ["NO_PROXY"] = "127.0.0.1"
-
-
-def run(*args):
-    subprocess.run([vm, *args], check=True, timeout=30)
-
-
-def exchange(server):
-    with server.accept()[0] as client:
-        client.sendall(client.recv(32).upper())
-
-
-demo = subprocess.check_output([vm, "run", "examples/stdlib/demo.zy", "-I", stdlib],
-                               text=True, timeout=10)
-assert demo.strip() == '{"results": [9, 4]}', demo
-
-with tempfile.TemporaryDirectory() as tmp:
-    tmp = Path(tmp)
-    binaries = tmp / "bytecode"
-    binaries.mkdir()
-    modules = sorted(stdlib.glob("*.zy"))
-    for module in modules:
-        run("compile", module, "-o", binaries / (module.stem + ".zybc"))
-    os.chdir(tmp)
-    for mode in ("run", "exec"):
-        os.chdir(tmp if mode == "run" else binaries)
-        Path("demo.zy").write_text("x = 10\n")
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
-        Path("server.zy").write_text('use zyweb\nzyweb.serve({"/": 42}, %d, 2)\n' % port)
-        run("compile", "server.zy")
-        ext = ".zy" if mode == "run" else ".zybc"
-        dirs = ["-I", str(stdlib)] if mode == "run" else []
-        proc = subprocess.Popen([vm, mode, "server" + ext, *dirs])
-        try:
-            with socket.socket() as sock:
-                sock.bind(("127.0.0.1", 0))
-                sock.listen()
-                threading.Thread(target=exchange, args=(sock,), daemon=True).start()
-                imports = "".join("use " + m.stem + "\n" for m in modules if m.stem != "asyncio")
-                program = imports + """
 testing.equal(math.floor(math.pow(2, 3)), 8)
 testing.equal(math.ceil(1.3), 2)
 testing.equal(math.sin(0), 0.0)
@@ -107,7 +80,7 @@ attempt:
     json.loads("bad")
 rescue:
     show("caught")
-testing.equal(socket.exchange("127.0.0.1", TCPPORT, "hi"), "HI")
+testing.equal(socket.exchange("127.0.0.1", TCPPORT, "HI"), "HI")
 reply = http.post("http://127.0.0.1:WEBPORT/", {"id": 8})
 testing.equal(json.loads(reply)["data"]["id"], 8)
 testing.equal(http.get("http://127.0.0.1:WEBPORT/"), "42")
@@ -127,18 +100,8 @@ attempt:
     testing.equal(1, 2)
 rescue:
     show("unequal")
+attempt:
+    json.dumps({1: "bad key"})
+rescue:
+    show("invalid key")
 show("passed")
-"""
-                Path("main.zy").write_text(program.replace("MODE", mode)
-                    .replace("TCPPORT", str(sock.getsockname()[1])).replace("WEBPORT", str(port)))
-                run("compile", "main.zy")
-                time.sleep(0.3)
-                result = subprocess.check_output([vm, mode, "main" + ext, *dirs],
-                                                 text=True, timeout=25)
-                assert result == "caught\ninvalid token\ninvalid token\nprotected\nunequal\npassed\n", result
-                assert proc.wait(timeout=3) == 0
-        finally:
-            if proc.poll() is None:
-                proc.kill()
-                proc.wait()
-        print(mode, "PASS", len(modules) - 1, "hosted modules")

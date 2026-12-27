@@ -38,14 +38,11 @@ units := test_execution test_file test_validator test_metaclasses test_async tes
 tests := $(addprefix tests/execution/,$(addsuffix .c,$(units))) $(parser_test) $(semantic_test)
 programs := $(addprefix $(BUILD)/,zyron test_parser_semantic test_semantic $(units))
 objects = $(patsubst %.c,$(OBJ)/%.o,$(1))
-ifeq ($(HOSTED),1)
-execution += host/bridge.c
-CPPFLAGS += -DZY_HOST -I$(BUILD) -Isrc/vm $(shell python3-config --includes)
-LDLIBS += $(shell python3-config --embed --ldflags)
-$(OBJ)/host/bridge.o: $(BUILD)/stdlib.inc
-$(BUILD)/stdlib.inc: host/services.py
-	@mkdir -p $(@D)
-	python3 -I -c "import pathlib; print(','.join(map(str,pathlib.Path('$<').read_bytes()))+',0')" > $@
+ifeq ($(NATIVE),1)
+packages := jansson libsoup-3.0 gtk+-3.0 sqlite3
+execution += $(wildcard src/stdlib/*.c)
+CPPFLAGS += -DZY_NATIVE -Isrc/vm $(shell pkg-config --cflags $(packages))
+LDLIBS += $(shell pkg-config --libs $(packages))
 endif
 core := $(call objects,$(shared) $(classes) $(async) $(iteration) $(execution))
 
@@ -91,6 +88,6 @@ $(OBJ)/%.o: %.c Makefile
 
 -include $(patsubst %.c,$(OBJ)/%.d,$(shared) $(classes) $(async) $(iteration) $(execution) $(cli) $(tests))
 
-.PHONY: hosted
-hosted:
-	$(MAKE) BUILD=build/hosted HOSTED=1 all
+.PHONY: native
+native:
+	$(MAKE) BUILD=build/native NATIVE=1 all

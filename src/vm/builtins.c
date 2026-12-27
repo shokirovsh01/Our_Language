@@ -96,11 +96,11 @@ bool zy_vm_call_builtin(VM *vm, ZyBuiltin id, size_t argc)
         if (!read_line(vm, &result)) return false;
         break;
     case ZY_BUILTIN_STDLIB:
-#ifdef ZY_HOST
-        if (!zy_host_call(vm, args, &result)) return false;
+#ifdef ZY_NATIVE
+        if (!zy_native_call(vm, args, &result)) return false;
         break;
 #else
-        return zy_vm_error(vm, ZY_ERROR_RUNTIME, "module requires make hosted");
+        return zy_vm_error(vm, ZY_ERROR_RUNTIME, "module requires make native");
 #endif
     case ZY_BUILTIN_SET: return zy_vm_set(vm, argc);
     case ZY_BUILTIN_LEN: {

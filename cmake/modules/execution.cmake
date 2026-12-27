@@ -28,6 +28,17 @@ zy_add_library(zy_execution
             prototypes/memory/collection_roots.c prototypes/memory/value_items.c
     LINK ${zy_execution_deps})
 
+option(ZYRON_NATIVE "Build the native standard library" OFF)
+if(ZYRON_NATIVE)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(NATIVE REQUIRED IMPORTED_TARGET jansson libsoup-3.0 gtk+-3.0 sqlite3)
+    target_sources(zy_execution PRIVATE src/stdlib/bridge.c src/stdlib/core.c
+        src/stdlib/data.c src/stdlib/network.c src/stdlib/gui.c)
+    target_include_directories(zy_execution PRIVATE src/vm)
+    target_compile_definitions(zy_execution PRIVATE ZY_NATIVE)
+    target_link_libraries(zy_execution PRIVATE PkgConfig::NATIVE)
+endif()
+
 if(ZYRON_SANITIZE)
     target_compile_definitions(zy_execution PRIVATE ZY_EXEC_GC_BUDGET=1)
 endif()
