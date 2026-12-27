@@ -12,8 +12,8 @@ jobs:
         include:
           - {os: ubuntu-22.04, target: linux-x64}
           - {os: windows-2022, target: win32-x64}
-          - {os: macos-26, target: darwin-arm64}
-          - {os: macos-15-intel, target: darwin-x64}
+          - {os: macos-15, target: darwin-arm64}
+          - {os: macos-26-intel, target: darwin-x64}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
@@ -104,3 +104,12 @@ jobs:
           path: '*.vsix'
           if-no-files-found: error
 
+      - name: Verify commands inside VS Code
+        shell: bash
+        run: |
+          npm install --no-save --no-package-lock @vscode/test-electron@2.5.2
+          if [[ $TARGET == linux-* ]]; then
+            xvfb-run -a node tools/test-editor.cjs
+          else
+            node tools/test-editor.cjs
+          fi
