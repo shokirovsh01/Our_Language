@@ -1,0 +1,112 @@
+>> Task calls already schedule work on the current VM loop.
+func create_task(job):
+    give _async_task(job)
+
+func run(job):
+    give create_task(job)
+
+func cancel(job):
+    give _async_cancel(job)
+
+async func tick():
+    give nil
+
+func sleep(ms):
+    give _async_delay(tick(), ms)
+
+async func gather(jobs):
+    results = jobs[:]
+    cycle i within span(0, len(results)):
+        results[i] = await results[i]
+    give results
+
+async func wait(jobs):
+    pending = jobs[:]
+    cycle job within pending:
+        await job
+    give pending
+
+async func expire(job):
+    cancel(job)
+
+async func timeout(job, ms):
+    create_task(job)
+    when type(ms) != type(0):
+        trigger "expected whole milliseconds"
+    when ms < 0 or ms > 2147483647:
+        trigger "invalid timeout"
+    alarm = _async_delay(expire(job), ms)
+    attempt:
+        give await job
+    ensure:
+        cancel(alarm)
+
+blueprint Event:
+    func init(this):
+        this.flag = false
+        this.generation = 0
+    func set(this):
+        this.flag = true
+        this.generation += 1
+    func clear(this):
+        this.flag = false
+    func is_set(this):
+        give this.flag
+    async func wait(this):
+        seen = this.generation
+        until this.flag or seen != this.generation:
+            await sleep(1)
+        give true
+
+blueprint Semaphore:
+    func init(this, permits):
+        when type(permits) != type(0) or permits < 1:
+            trigger "expected positive permit count"
+        this.limit = permits
+        this.available = permits
+    async func acquire(this):
+        until this.available > 0:
+            await sleep(1)
+        this.available -= 1
+        give true
+    func release(this):
+        when this.available >= this.limit:
+            trigger "unmatched release"
+        this.available += 1
+
+blueprint Lock(Semaphore):
+    func init(this):
+        this.limit = 1
+        this.available = 1
+    func locked(this):
+        give this.available == 0
+
+blueprint Link:
+    func init(this, item):
+        this.item = item
+        this.after = nil
+
+blueprint Queue:
+    func init(this):
+        this.first = nil
+        this.last = nil
+        this.count = 0
+    func qsize(this):
+        give this.count
+    async func put(this, item):
+        node = Link(item)
+        when this.count == 0:
+            this.first = node
+        else:
+            this.last.after = node
+        this.last = node
+        this.count += 1
+    async func get(this):
+        until this.count > 0:
+            await sleep(1)
+        node = this.first
+        this.first = node.after
+        this.count -= 1
+        when this.count == 0:
+            this.last = nil
+        give node.item

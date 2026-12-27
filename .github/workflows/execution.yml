@@ -21,12 +21,17 @@ jobs:
           persist-credentials: false
       - name: Test source and bytecode execution
         run: make -j2 test
+      - run: bash tests/asyncio/run.sh build/zyron
+        if: github.ref == 'refs/heads/feature/stdlib-asyncio'
       - name: Check memory, leaks and undefined behavior
         run: make -j2 sanitize LDFLAGS=-no-pie
       - name: Test async rescue and cancellation
         run: |
           bash prototypes/async/rescue_e2e/run.sh build/sanitize/zyron
           bash prototypes/async/rescue_e2e/check-cancel.sh build/sanitize/zyron
+
+      - run: bash tests/asyncio/run.sh build/sanitize/zyron
+        if: github.ref == 'refs/heads/feature/stdlib-asyncio'
 
   ctest:
     name: CTest (Debug and Release)

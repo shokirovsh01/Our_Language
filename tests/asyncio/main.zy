@@ -1,0 +1,56 @@
+use asyncio
+
+async func value(x):
+    give x
+
+async func fail():
+    trigger "failure"
+
+a = asyncio.create_task(value(41))
+b = value(42)
+jobs = [b, a, b]
+show(await asyncio.gather(jobs))
+show(await asyncio.run(jobs[1]))
+done = await asyncio.wait(jobs)
+show(await done[0])
+show(await asyncio.gather([]))
+attempt:
+    await asyncio.gather([fail()])
+rescue:
+    show("caught")
+
+slow = asyncio.sleep(60000)
+await asyncio.sleep(0)
+show(asyncio.cancel(slow), asyncio.cancel(slow))
+attempt:
+    await slow
+rescue:
+    show("cancelled")
+show(await asyncio.timeout(value(9), 60000))
+attempt:
+    await asyncio.timeout(asyncio.sleep(60000), 5)
+rescue:
+    show("timeout")
+
+q = asyncio.Queue()
+reader = q.get()
+await q.put(12)
+await q.put(13)
+show(await reader, await q.get(), q.qsize())
+lock = asyncio.Lock()
+await lock.acquire()
+second = lock.acquire()
+await asyncio.sleep(3)
+lock.release()
+show(await second, lock.locked())
+lock.release()
+sem = asyncio.Semaphore(2)
+show(await sem.acquire(), await sem.acquire())
+sem.release()
+sem.release()
+event = asyncio.Event()
+listener = event.wait()
+await asyncio.sleep(3)
+event.set()
+event.clear()
+show(await listener, event.is_set())
