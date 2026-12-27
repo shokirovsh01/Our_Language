@@ -1,14 +1,21 @@
 # Библиотеки ZYRON
 
-Экспериментальная ветка. Базовая сборка поддерживает asyncio. Для остальных
-26 модулей требуется дополнительная сборка CLI со встроенным CPython.
-Проверка рассчитана на Ubuntu 24.04, GCC, GNU Make и Python 3.12.
+Все 27 модулей работают в VM ZYRON. Для полной сборки на Linux
+используются C17, GLib/GIO, Jansson, SQLite, libsoup 3 и GTK 3.
+Python не требуется ни для сборки CLI, ни для запуска модулей.
+Базовая команда make сохраняет минимальный вариант с asyncio.
+Команды для Ubuntu 24.04
 
-    sudo apt install build-essential python3-dev python3-tk xvfb xauth
-    make -j3 hosted
-    build/hosted/zyron run examples/stdlib/demo.zy -I stdlib
+    sudo apt install build-essential pkg-config libjansson-dev libsoup-3.0-dev libgtk-3-dev libsqlite3-dev glib-networking
+    make -j3 native
+    build/native/zyron run examples/stdlib/demo.zy -I stdlib
 
-Для переноса программы нужны совместимые CLI, системные библиотеки CPython
+Альтернативная сборка с CMake
+
+    cmake -S . -B build/cmake-native -DZYRON_NATIVE=ON
+    cmake --build build/cmake-native --target zyron -j3
+
+Для переноса программы нужны совместимые CLI, системные библиотеки
 и каталог модулей. В бинарнике расширения VS Code 0.2.2 новых функций нет.
 Старые версии VM не исполняют байт-код с новыми встроенными функциями.
 
@@ -39,12 +46,12 @@
 
 При следующем запуске добавьте -I vendor. Импорт ищет файлы рядом с
 программой раньше путей -I. Запускайте только доверенный код. Сборка
-hosted имеет доступ к файлам, сети и окружению. Токены храните вне исходников.
+native имеет доступ к файлам, сети и окружению. Токены храните вне исходников.
 Внешние запросы Telegram при тестировании не выполняются.
 
 ## Ограничения
 
-Вызовы CPython синхронные и блокируют VM. Для таймеров используйте
+Нативные вызовы синхронные и блокируют VM. Для таймеров используйте
 await asyncio.sleep(ms). На границе копируются nil, логические, числа,
 текст, списки и словари. Результаты SQL должны быть без BLOB. Глубина
 вложенности ограничена 32. HTTP и TCP читают до 4 МиБ текста UTF-8.
@@ -52,16 +59,21 @@ await asyncio.sleep(ms). На границе копируются nil, логи�
 
 ## Проверка
 
-    make -j2 hosted
+    make -j2 native
     make -j2 test
     bash tests/asyncio/run.sh build/zyron
-    xvfb-run -a python3 tests/stdlib/check.py
+    sudo apt install xvfb xauth socat
+    xvfb-run -a bash tests/stdlib/check.sh
 
-Тесты используют временную папку и loopback. Для hosted ASan/UBSan
-проверяют C-код моста, LeakSanitizer отключён для процесса со встроенными
-CPython и Tk. В обычной сборке проверка утечек включена.
+Тесты используют временную папку и loopback. ASan и UBSan проверяют
+полный CLI с частой сборкой мусора. LeakSanitizer включён в базовой
+сборке и выключен для процесса с GTK. Вызовы проходят через таблицу
+src/stdlib/api.def. При передаче словарей используются текстовые ключи.
+collections.count работает напрямую с ключами VM. Проверка типов и
+ошибки нативных функций доступны в rescue. Текстовые параметры API
+системных библиотек не поддерживают встроенный нулевой байт.
 
-## Справочник функций hosted
+## Справочник функций native
 
 - **collections** — `count(items)`, `unique(items)`
 - **crypto** — `sha256(s)`, `hmac(key, s)`, `token(size)`

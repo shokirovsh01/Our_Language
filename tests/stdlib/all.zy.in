@@ -104,4 +104,11 @@ attempt:
     json.dumps({1: "bad key"})
 rescue:
     show("invalid key")
+testing.equal(string.lower("ZYRON"), "zyron")
+testing.equal(datetime.format(0, "%Y-%m-%d"), "1970-01-01")
+testing.equal(len(collections.unique([1, 1, 2])), 2)
+testing.equal(json.loads("null"), nil)
+testing.equal(csv.loads(csv.dumps([["", "one,two", "x"]]))[0][1], "one,two")
+testing.equal(zyorm.find("test.db", "users", 99999), nil)
+testing.equal(sqlite.execute("test.db", "SELECT ?, ?, ?", [8, nil, "abc"])[0][2], "abc")
 show("passed")

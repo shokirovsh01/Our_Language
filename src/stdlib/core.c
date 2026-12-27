@@ -27,7 +27,7 @@ static J *files(const char *name, J *args)
             json_integer(g_utf8_strlen(STR(1), -1)) : NULL;
     if (IS("path.join")) return g_path_is_absolute(STR(1)) ? json_string(STR(1)) :
         take(g_build_filename(path, STR(1), NULL));
-    if (IS("path.dirname")) return take(g_path_get_dirname(path));
+    if (IS("path.dirname")) return strchr(path, '/') ? take(g_path_get_dirname(path)) : json_string("");
     if (IS("path.basename")) return take(g_path_get_basename(path));
     if (IS("path.absolute")) return take(g_canonicalize_filename(path, NULL));
     if (IS("zypm.install")) {
@@ -53,7 +53,11 @@ static J *files(const char *name, J *args)
     g_autoptr(GList) names = NULL;
     const char *entry;
     while ((entry = g_dir_read_name(dir))) {
-        if (IS("zypm.modules") && !g_str_has_suffix(entry, ".zy")) continue;
+        if (IS("zypm.modules")) {
+            if (!g_str_has_suffix(entry, ".zy")) continue;
+            g_autofree char *file = g_build_filename(path, entry, NULL);
+            if (!g_file_test(file, G_FILE_TEST_IS_REGULAR)) continue;
+        }
         names = g_list_prepend(names, g_strdup(entry));
     }
     names = g_list_sort(names, (GCompareFunc)g_strcmp0);
@@ -158,7 +162,9 @@ J *zy_core(const char *name, J *args)
     }
     if (IS("random.choice")) {
         size_t n = json_array_size(ARG(0));
-        return n ? json_incref(json_array_get(ARG(0), (size_t)g_random_int_range(0, (gint)n))) : NULL;
+        if (!n) return NULL;
+        size_t index = (size_t)g_random_int_range(0, (gint)n);
+        return json_incref(json_array_get(ARG(0), index));
     }
     if (IS("time.now")) return json_real((double)g_get_real_time()/1e6);
     if (IS("time.monotonic")) return json_real((double)g_get_monotonic_time()/1e6);
@@ -177,7 +183,13 @@ J *zy_core(const char *name, J *args)
         return dt ? take(g_date_time_format(dt, STR(1))) : NULL;
     }
     if (IS("os.cwd")) return take(g_get_current_dir());
-    if (IS("os.platform")) return json_string("linux");
+    if (IS("os.platform")) {
+#ifdef __linux__
+        return json_string("linux");
+#else
+        return json_string("unix");
+#endif
+    }
     if (IS("env.get")) {
         const char *v = g_getenv(STR(0));
         return v ? json_string(v) : json_null();

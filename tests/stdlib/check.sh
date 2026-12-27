@@ -8,9 +8,10 @@ cleanup() {
     rm -rf -- "$tmp"
 }
 trap cleanup EXIT
-export ZY_TEST=yes NO_PROXY=127.0.0.1
-if ldd "$vm" | grep -qi libpython; then exit 1; fi
-"$vm" run examples/stdlib/demo.zy -I stdlib | grep -Fx '{"results": [9, 4]}'
+export G_DEBUG=fatal-criticals ZY_TEST=yes NO_PROXY=127.0.0.1
+ldd "$vm" > "$tmp/links"
+if grep -Ei 'libpython|not found' "$tmp/links"; then exit 1; fi
+PATH= "$vm" run examples/stdlib/demo.zy -I stdlib | grep -Fx '{"results": [9, 4]}'
 mkdir "$tmp/run" "$tmp/exec"
 for file in stdlib/*.zy; do
     "$vm" compile "$file" -o "$tmp/exec/$(basename "$file")bc"
