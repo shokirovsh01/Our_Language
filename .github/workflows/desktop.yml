@@ -33,14 +33,17 @@ jobs:
           environment-name: native
           create-args: >-
             -c conda-forge
-            jansson libsoup=3.* gtk3 glib-networking glib-tools libsqlite pkg-config
+            jansson libsoup=3.* gtk3 glib-networking glib-tools libsqlite pkg-config zlib libffi pcre2 libfreetype-devel
+          cache-environment: true
           init-shell: none
           generate-run-shell: true
       - if: runner.os == 'macOS'
         shell: micromamba-shell {0}
         run: |
+          set -e
           export PKG_CONFIG_PATH="$CONDA_PREFIX/lib/pkgconfig:$CONDA_PREFIX/share/pkgconfig"
           export LDFLAGS="-L$CONDA_PREFIX/lib -Wl,-headerpad_max_install_names -Wl,-rpath,@executable_path/lib"
+          pkg-config --print-errors --exists gtk+-3.0 jansson libsoup-3.0 sqlite3
           glib-compile-schemas "$CONDA_PREFIX/share/glib-2.0/schemas"
           make -j3 native CC=cc
           node tools/mac-libs.cjs
