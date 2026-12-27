@@ -23,7 +23,23 @@ case "$mode" in
 esac
 [[ $mode == cmake || $scope == all || $scope == pr2 || $scope == vm ]] || usage
 
-# One isolated source tree for both the direct GCC tests and the team's CMake.
+if [[ $mode == cmake ]]; then
+    sanitize=OFF
+    if [[ $scope == sanitize ]]; then sanitize=ON; fi
+    # The merged build and lexer tests must match this checkout. The old
+    # pre-merge CMake snapshot omits test_literal.c and the asyncio suite.
+    cp -R CMakeLists.txt cmake include modules prototypes src tests examples stdlib "$out/"
+    export CFLAGS="${CFLAGS:-} -DZY_MEMORY_TEST_ANNOTATIONS"
+    cmake -DSTRICT=ON -DSANITIZE="$sanitize" -P "$out/cmake/check.cmake"
+    # The Async lifecycle cases are separate from the CTest rescue suite.
+    for config in debug release; do
+        echo "[async cancellation: $config]"
+        bash "$out/prototypes/async/rescue_e2e/check-cancel.sh" "$out/build/check-$config/zyron"
+        echo "Async cancellation checks passed ($config)"
+    done
+    exit 0
+fi
+# One isolated source tree for the direct GCC compatibility tests.
 # Only select the files each branch owns. Never import a second copy of Memory.
 extract_revision() {
     local commit=$1
@@ -39,7 +55,6 @@ extract_revision() {
 # Semantic await fix and Async cancellation tests. Never replace those
 # sources with an older snapshot from another feature branch.
 execution_ref=ef50a07cd014b18767d76d4eeda080ba5b4ed2d2
-cmake_ref=bd55fe3ece9d2446bf6456aa2cbdae3a069a5772
 
 mkdir -p "$out"/{include,src,tests,prototypes}
 cp -R include/{memory,collections,lexer,zyron} "$out/include/"
@@ -61,19 +76,6 @@ else
         src/vm/{vm.c,vm_internal.h,blueprint.c,iteration.c,tasks.c} \
         tests/execution examples/execution cmake/modules/execution.cmake
     cp -R modules "$out/"
-fi
-if [[ $mode == cmake ]]; then
-    sanitize=OFF
-    if [[ $scope == sanitize ]]; then sanitize=ON; fi
-    extract_revision "$cmake_ref" CMakeLists.txt cmake tests/build prototypes/concurrency
-    cmake -DSTRICT=ON -DSANITIZE="$sanitize" -P "$out/cmake/check.cmake"
-    # The Async lifecycle cases are separate from the CTest rescue suite.
-    for config in debug release; do
-        echo "[async cancellation: $config]"
-        bash "$out/prototypes/async/rescue_e2e/check-cancel.sh" "$out/build/check-$config/zyron"
-        echo "Async cancellation checks passed ($config)"
-    done
-    exit 0
 fi
 
 cd "$out"
