@@ -13,7 +13,7 @@ jobs:
           - {os: ubuntu-22.04, target: linux-x64}
           - {os: windows-2022, target: win32-x64}
           - {os: macos-15, target: darwin-arm64}
-          - {os: macos-26-intel, target: darwin-x64}
+          - {os: macos-15-intel, target: darwin-x64}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
@@ -33,7 +33,7 @@ jobs:
           environment-name: native
           create-args: >-
             -c conda-forge
-            jansson libsoup=3.* gtk3 glib-networking glib-tools libsqlite pkg-config zlib libffi pcre2 freetype
+            jansson libsoup=3.* gtk3 glib-networking glib-tools libsqlite pkg-config zlib libffi pcre2 freetype expat libpng bzip2
           cache-environment: true
           init-shell: none
           generate-run-shell: true
@@ -43,9 +43,13 @@ jobs:
           set -e
           export PKG_CONFIG_PATH="$CONDA_PREFIX/lib/pkgconfig:$CONDA_PREFIX/share/pkgconfig"
           export LDFLAGS="-L$CONDA_PREFIX/lib -Wl,-headerpad_max_install_names -Wl,-rpath,@executable_path/lib"
-          pkg-config --print-errors --exists gtk+-3.0 jansson libsoup-3.0 sqlite3
+          # Conda may omit .pc files of transitive dependencies on macOS.
+          # Use the SDK include paths directly when that happens.
+          if ! pkg-config --exists gtk+-3.0 jansson libsoup-3.0 sqlite3; then
+            export ZY_MAC_PREFIX="$CONDA_PREFIX"
+          fi
           glib-compile-schemas "$CONDA_PREFIX/share/glib-2.0/schemas"
-          make -j3 native CC=cc
+          make -j3 native CC=clang
           node tools/mac-libs.cjs
       - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2

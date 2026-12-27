@@ -46,8 +46,16 @@ CPPFLAGS += -D__USE_MINGW_ANSI_STDIO=1
 LDFLAGS += -Wl,--stack,16777216
 endif
 execution += $(wildcard src/stdlib/*.c)
-CPPFLAGS += -DZY_NATIVE -Isrc/vm $(shell pkg-config --cflags $(packages))
+CPPFLAGS += -DZY_NATIVE -Isrc/vm
+ifneq ($(ZY_MAC_PREFIX),)
+mac_headers := glib-2.0 libsoup-3.0 gtk-3.0 pango-1.0 cairo gdk-pixbuf-2.0 atk-1.0 harfbuzz freetype2 libpng16
+CPPFLAGS += -isystem $(ZY_MAC_PREFIX)/include -isystem $(ZY_MAC_PREFIX)/lib/glib-2.0/include \
+            $(foreach h,$(mac_headers),-isystem $(ZY_MAC_PREFIX)/include/$(h))
+LDLIBS += -ljansson -lsoup-3.0 -lgtk-3 -lgdk-3 -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lcairo -lsqlite3
+else
+CPPFLAGS += $(shell pkg-config --cflags $(packages))
 LDLIBS += $(shell pkg-config --libs $(packages))
+endif
 endif
 core := $(call objects,$(shared) $(classes) $(async) $(iteration) $(execution))
 
