@@ -30,6 +30,8 @@ function relocate(src,dest) {
 }
 relocate('build/native/zyron',p.join(bin,'zyron'));
 const mods=p.join(prefix,'lib/gio/modules');
-for (const file of fs.readdirSync(mods)) if (/tls.*\.(so|dylib)$/.test(file)) relocate(p.join(mods,file),p.join(gio,file));
-if(!fs.readdirSync(gio).length) throw Error('Missing TLS provider');
+for (const file of fs.readdirSync(mods)) if (/(?:tls|openssl).*\.(so|dylib)$/.test(file)) relocate(p.join(mods,file),p.join(gio,file));
+if(!fs.readdirSync(gio).length) throw Error('Missing TLS provider in '+fs.readdirSync(mods).join(', '));
+const ca = p.join(prefix,'ssl/cacert.pem');
+if (fs.existsSync(ca)) fs.copyFileSync(ca,p.join(bin,'ca-bundle.crt'));
 console.log('Bundled',seen.size,'Mach-O files');
