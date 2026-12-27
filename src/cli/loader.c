@@ -37,7 +37,7 @@ static ZyBytecode *compile_file(FILE *file, const char *path, ZyExecError *error
 {
     struct stat info;
     if (fstat(fileno(file), &info) != 0 || !S_ISREG(info.st_mode) ||
-        info.st_size < 0 || info.st_size > ZY_EXEC_MAX_BYTES) {
+        info.st_size < 0 || (uintmax_t)info.st_size > ZY_EXEC_MAX_BYTES) {
         zy_exec_error(error, 0, "%s: expected a regular source file of at most %u bytes",
                       path, ZY_EXEC_MAX_BYTES);
         return NULL;

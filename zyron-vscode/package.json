@@ -1,11 +1,11 @@
 {
   "name": "zyron-language",
   "displayName": "ZYRON — подсказки для .zy",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "icon": "zyron.png",
   "capabilities": {"untrustedWorkspaces":{"supported":"limited","restrictedConfigurations":["zyron.compilerPath"]}},
   "publisher": "shokirovsh01",
-  "description": "Подсветка ZYRON, автодополнение и справка на русском языке.",
+  "description": "Подсветка, подсказки, проверка и запуск ZYRON с 27 модулями.",
   "engines": {"vscode": "^1.85.0"},
   "categories": ["Programming Languages", "Snippets"],
   "activationEvents": ["onLanguage:zyron"],
@@ -23,7 +23,7 @@
     ]},
     "keybindings":[{"command":"zyron.run","key":"ctrl+f5","mac":"cmd+f5","when":"editorLangId == zyron && isWorkspaceTrusted"}],
     "configuration":{"title":"ZYRON","properties":{
-      "zyron.compilerPath":{"type":"string","default":"","scope":"machine","description":"Абсолютный путь к исполняемому файлу zyron. Пусто — встроенный CLI на Windows x64 или zyron из PATH."},
+      "zyron.compilerPath":{"type":"string","default":"","scope":"machine","description":"Абсолютный путь к исполняемому файлу zyron. Пусто — встроенный CLI с 27 модулями."},
       "zyron.checkOnSave":{"type":"boolean","default":true,"description":"Проверять .zy при открытии и сохранении."}
     }},
     "languages": [{"id":"zyron","aliases":["ZYRON","zyron"],"extensions":[".zy"],"configuration":"./language.json","icon":{"light":"./zyron.svg","dark":"./zyron.svg"}}],

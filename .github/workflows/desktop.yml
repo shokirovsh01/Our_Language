@@ -29,13 +29,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libjansson-dev libsoup-3.0-dev libgtk-3-dev libsqlite3-dev glib-networking xvfb xauth
       - if: runner.os == 'macOS'
         run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1
           brew install jansson libsoup gtk+3 glib-networking pkgconf
           echo "PKG_CONFIG_PATH=$(brew --prefix)/lib/pkgconfig:$(brew --prefix)/share/pkgconfig:$(brew --prefix sqlite)/lib/pkgconfig" >> "$GITHUB_ENV"
       - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
-          update: true
+          update: false
           install: >-
             make
             mingw-w64-ucrt-x86_64-gcc
@@ -55,4 +56,25 @@ jobs:
           make -j3 native CC=cc
           mkdir -p zyron-vscode/bin
           cp build/native/zyron zyron-vscode/bin/
+      - name: Package compiler and modules
+        shell: bash
+        run: |
+          cp -R stdlib zyron-vscode/
+          cd zyron-vscode
+          npx --yes @vscode/vsce@4.1.1 package --no-dependencies --allow-missing-repository --skip-license --target "$TARGET" -o "../zyron-0.3.0-$TARGET.vsix"
+          cd ..
+          unzip -q "zyron-0.3.0-$TARGET.vsix" -d unpack
+      - name: Test extracted VSIX
+        shell: bash
+        run: |
+          if [[ $TARGET == linux-* ]]; then
+            xvfb-run -a node tools/test-desktop.cjs unpack/extension
+          else
+            node tools/test-desktop.cjs unpack/extension
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zyron-${{ matrix.target }}
+          path: '*.vsix'
+          if-no-files-found: error
 

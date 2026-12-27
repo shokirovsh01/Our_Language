@@ -12,13 +12,25 @@ function compiler(ctx) {
     if (!fs.existsSync(setting)) throw Error('Не найден компилятор ' + setting);
     return setting;
   }
-  if (process.platform === 'win32' && process.arch === 'x64')
-    return ctx.asAbsolutePath('bin/zyron.exe');
-  const name = process.platform === 'win32' ? 'zyron.exe' : 'zyron';
-  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
-    if (path.isAbsolute(dir) && fs.existsSync(path.join(dir,name))) return path.join(dir,name);
+  const exe = ctx.asAbsolutePath(process.platform === 'win32' ? 'bin/zyron.exe' : 'bin/zyron');
+  if (!fs.existsSync(exe)) throw Error('Не найден встроенный компилятор ZYRON');
+  return exe;
+}
+
+function runtime(ctx, exe) {
+  const env = {...process.env};
+  if (process.platform === 'win32' && !config().get('compilerPath', '').trim()) {
+    const bin = path.dirname(exe);
+    env.GSETTINGS_SCHEMA_DIR = path.join(bin,'share/glib-2.0/schemas');
+    env.GIO_EXTRA_MODULES = path.join(bin,'lib/gio/modules');
+    const cert = path.join(bin,'ca-bundle.crt');
+    if (fs.existsSync(cert)) env.SSL_CERT_FILE = cert;
   }
-  throw Error('Укажите путь к zyron в настройке zyron.compilerPath');
+  if (process.platform === 'darwin') {
+    const prefix = process.arch === 'arm64' ? '/opt/homebrew' : '/usr/local';
+    env.XDG_DATA_DIRS = [prefix + '/share', env.XDG_DATA_DIRS || '/usr/local/share:/usr/share'].join(':');
+  }
+  return env;
 }
 
 function diagnostic(doc, text) {
@@ -61,7 +73,7 @@ exports.register = ctx => {
       if (ctl.signal.aborted) return;
       const result = await new Promise(resolve => {
         execFile(exe,['compile',path.basename(doc.fileName),'-o',path.join(tmp,'out.zybc')],
-          {cwd:path.dirname(doc.fileName),windowsHide:true,timeout:15000,signal:ctl.signal},
+          {cwd:path.dirname(doc.fileName),env:runtime(ctx,exe),windowsHide:true,timeout:15000,signal:ctl.signal},
           (err,stdout,stderr)=>resolve({err,stderr}));
       });
       if (ctl.signal.aborted || doc.isClosed || doc.isDirty) return;
@@ -101,8 +113,9 @@ exports.register = ctx => {
     const cwd=path.dirname(doc.fileName);
     output.clear();
     output.show(true);
-    const child=spawn(compiler(ctx),['run',path.basename(doc.fileName)],
-      {cwd,windowsHide:true,stdio:['ignore','pipe','pipe']});
+    const exe=compiler(ctx);
+    const child=spawn(exe,['run',path.basename(doc.fileName),'-I',ctx.asAbsolutePath('stdlib')],
+      {cwd,env:runtime(ctx,exe),windowsHide:true,stdio:['ignore','pipe','pipe']});
     running=child;
     void v.commands.executeCommand('setContext','zyron.running',true);
     for (const stream of [child.stdout,child.stderr]) {

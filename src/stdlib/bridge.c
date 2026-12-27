@@ -37,8 +37,10 @@ static J *encode(ZyValue value, unsigned depth, size_t *budget)
             if (zy_map_next(data, &cursor, &key, &item) != ZY_COLL_OK) return NULL;
             if (!zy_is_text(*(const ZyValue *)key)) return NULL;
             const ZyText *k = zy_text_view(*(const ZyValue *)key);
-            if (!k || json_object_setn_new(out, k->bytes, k->length,
-                encode(*(const ZyValue *)item, depth+1, budget))) return NULL;
+            if (memchr(k->bytes, 0, k->length)) return NULL;
+            g_autofree char *field = g_strndup(k->bytes, k->length);
+            if (json_object_set_new(out, field, encode(*(const ZyValue *)item, depth+1, budget)))
+                return NULL;
         } else if (zy_list_get(data, i, &item) != ZY_COLL_OK ||
                    json_array_append_new(out, encode(*(const ZyValue *)item, depth+1, budget)))
             return NULL;
