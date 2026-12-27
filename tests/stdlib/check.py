@@ -22,14 +22,21 @@ def exchange(server):
         client.sendall(client.recv(32).upper())
 
 
+demo = subprocess.check_output([vm, "run", "examples/stdlib/demo.zy", "-I", stdlib],
+                               text=True, timeout=10)
+assert demo.strip() == '{"results": [9, 4]}', demo
+
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
+    binaries = tmp / "bytecode"
+    binaries.mkdir()
     modules = sorted(stdlib.glob("*.zy"))
     for module in modules:
-        run("compile", module, "-o", tmp / (module.stem + ".zybc"))
+        run("compile", module, "-o", binaries / (module.stem + ".zybc"))
     os.chdir(tmp)
-    Path("demo.zy").write_text("x = 10\n")
     for mode in ("run", "exec"):
+        os.chdir(tmp if mode == "run" else binaries)
+        Path("demo.zy").write_text("x = 10\n")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]

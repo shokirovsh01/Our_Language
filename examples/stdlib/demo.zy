@@ -1,0 +1,10 @@
+use asyncio
+use math
+use json
+
+async func compute(x):
+    await asyncio.sleep(5)
+    give math.floor(math.sqrt(x))
+
+results = await asyncio.gather([compute(81), compute(16)])
+show(json.dumps({"results": results}))

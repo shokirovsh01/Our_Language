@@ -1,4 +1,96 @@
-# asyncio for ZYRON
+# Библиотеки ZYRON
+
+Экспериментальная ветка. Базовая сборка поддерживает asyncio. Для остальных
+26 модулей требуется дополнительная сборка CLI со встроенным CPython.
+Проверка рассчитана на Ubuntu 24.04, GCC, GNU Make и Python 3.12.
+
+    sudo apt install build-essential python3-dev python3-tk xvfb xauth
+    make -j3 hosted
+    build/hosted/zyron run examples/stdlib/demo.zy -I stdlib
+
+Для переноса программы нужны совместимые CLI, системные библиотеки CPython
+и каталог модулей. В бинарнике расширения VS Code 0.2.2 новых функций нет.
+Старые версии VM не исполняют байт-код с новыми встроенными функциями.
+
+## Что доступно
+
+| Модули | Возможности первой версии |
+| --- | --- |
+| math, random | Степени, округление, тригонометрия, выбор и генерация чисел |
+| time, datetime | Системные и монотонные часы, блокирующий sleep в мс, даты UTC |
+| os, env, fs, path | Каталоги, переменные окружения, чтение и перезапись UTF-8, пути |
+| json, csv, string, regex, collections | Сериализация, строки, регулярные выражения, подсчёт и удаление повторов |
+| http, socket | HTTP(S) GET, JSON POST, DNS, обмен текстом TCP до EOF |
+| sqlite, zyorm | SQL с параметрами, сохранение JSON-записи и поиск по ID в SQLite |
+| logging, testing | Вывод в stderr, проверка равенства с исключением |
+| crypto, uuid | SHA-256, HMAC-SHA256, случайные токены, UUID v4 |
+| zyweb | Локальный HTTP-сервер со статическими JSON-маршрутами и ответами на POST |
+| zygui, zygame | Окно с текстом, проверка пересечений, мини-игра с управлением мышью |
+| zybot | getMe, sendMessage и разбор текста Telegram Update |
+| zypm | Установка локального файла .zy без перезаписи и список модулей |
+
+Это стартовые API. У zyweb пока нет пользовательских обработчиков, у zyorm
+нет миграций, у zypm нет сетевого реестра или разрешения зависимостей.
+Пример установки локального модуля в каталог vendor
+
+    use zypm
+    show(zypm.install("my_module.zy", "vendor"))
+    show(zypm.modules("vendor"))
+
+При следующем запуске добавьте -I vendor. Импорт ищет файлы рядом с
+программой раньше путей -I. Запускайте только доверенный код. Сборка
+hosted имеет доступ к файлам, сети и окружению. Токены храните вне исходников.
+Внешние запросы Telegram при тестировании не выполняются.
+
+## Ограничения
+
+Вызовы CPython синхронные и блокируют VM. Для таймеров используйте
+await asyncio.sleep(ms). На границе копируются nil, логические, числа,
+текст, списки и словари. Результаты SQL должны быть без BLOB. Глубина
+вложенности ограничена 32. HTTP и TCP читают до 4 МиБ текста UTF-8.
+Ошибка хоста переходит в RuntimeError, доступный в rescue.
+
+## Проверка
+
+    make -j2 hosted
+    make -j2 test
+    bash tests/asyncio/run.sh build/zyron
+    xvfb-run -a python3 tests/stdlib/check.py
+
+Тесты используют временную папку и loopback. Для hosted ASan/UBSan
+проверяют C-код моста, LeakSanitizer отключён для процесса со встроенными
+CPython и Tk. В обычной сборке проверка утечек включена.
+
+## Справочник функций hosted
+
+- **collections** — `count(items)`, `unique(items)`
+- **crypto** — `sha256(s)`, `hmac(key, s)`, `token(size)`
+- **csv** — `loads(s)`, `dumps(rows)`
+- **datetime** — `now()`, `format(stamp, fmt)`
+- **env** — `get(name)`
+- **fs** — `read(p)`, `write(p, s)`, `exists(p)`
+- **http** — `get(url)`, `post(url, data)`
+- **json** — `loads(s)`, `dumps(value)`
+- **logging** — `info(s)`, `warning(s)`
+- **math** — `sqrt(x)`, `sin(x)`, `cos(x)`, `pow(x, y)`, `floor(x)`, `ceil(x)`, `pi()`
+- **os** — `cwd()`, `platform()`, `listdir(folder)`
+- **path** — `join(a, b)`, `basename(p)`, `dirname(p)`, `absolute(p)`
+- **random** — `integer(low, high)`, `choice(items)`, `unit()`
+- **regex** — `matches(pattern, s)`, `findall(pattern, s)`, `replace(pattern, replacement, s)`
+- **socket** — `exchange(host, port, message)`, `resolve(host)`
+- **sqlite** — `execute(p, query, params)`
+- **string** — `upper(s)`, `lower(s)`, `strip(s)`, `split(s, sep)`, `join(sep, items)`, `replace(s, old, new)`
+- **testing** — `equal(a, b)`
+- **time** — `now()`, `monotonic()`, `sleep(ms)`
+- **uuid** — `v4()`
+- **zybot** — `me(token)`, `send(token, chat, msg)`, `message(update)`
+- **zygame** — `play(width, height, ms)`, `collides(a, b)`
+- **zygui** — `window(title, message, ms)`
+- **zyorm** — `save(p, table, record)`, `find(p, table, key)`
+- **zypm** — `install(source, folder)`, `modules(folder)`
+- **zyweb** — `serve(routes, port, count)`
+
+## asyncio for ZYRON
 
 Build the compiler from this branch with GNU Make on Linux. The older VS Code
 binary lacks the timer builtins. From the repository root run
