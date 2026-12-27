@@ -1,0 +1,16 @@
+{
+ "scopeName":"source.zyron",
+ "patterns":[
+  {"name":"comment.block.zyron","begin":">>>","end":"<<<"},
+  {"name":"comment.line.zyron","match":">>.*$"},
+  {"name":"string.quoted.double.zyron","begin":"\"","end":"\"","patterns":[{"match":"\\\\.","name":"constant.character.escape"}]},
+  {"name":"string.quoted.single.zyron","begin":"'","end":"'","patterns":[{"match":"\\\\.","name":"constant.character.escape"}]},
+  {"match":"\\b(func|blueprint)\\s+(\\w+)","captures":{"1":{"name":"storage.type.zyron"},"2":{"name":"entity.name.function.zyron"}}},
+  {"match":"\\b(async|await|when|maybe|else|cycle|until|within|stop|skip|give|emit|use|attempt|rescue|ensure|trigger|seal|and|or|not|shl|shr)\\b","name":"keyword.control.zyron"},
+  {"match":"\\b(true|false|nil|this|null)\\b","name":"constant.language.zyron"},
+  {"match":"\\b(show|cancel|iter|next|span)\\b","name":"support.function.zyron"},
+  {"match":"\\b(whole|real|text|logic|rune)\\b","name":"storage.type.zyron"},
+  {"match":"\\b\\d+(\\.\\d+)?\\b","name":"constant.numeric.zyron"},
+  {"match":"\\b\\w+(?=\\s*\\()","name":"entity.name.function.zyron"}
+ ]
+}

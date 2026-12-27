@@ -1,0 +1,34 @@
+{
+  "name": "zyron-language",
+  "displayName": "ZYRON — подсказки для .zy",
+  "version": "0.2.2",
+  "icon": "zyron.png",
+  "capabilities": {"untrustedWorkspaces":{"supported":"limited","restrictedConfigurations":["zyron.compilerPath"]}},
+  "publisher": "shokirovsh01",
+  "description": "Подсветка ZYRON, автодополнение и справка на русском языке.",
+  "engines": {"vscode": "^1.85.0"},
+  "categories": ["Programming Languages", "Snippets"],
+  "activationEvents": ["onLanguage:zyron"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands":[
+      {"command":"zyron.stop","title":"ZYRON: Остановить программу","icon":"$(debug-stop)","enablement":"zyron.running"},
+      {"command":"zyron.run","title":"ZYRON: Запустить программу","icon":"$(play)","enablement":"editorLangId == zyron && isWorkspaceTrusted"},
+      {"command":"zyron.check","title":"ZYRON: Проверить файл","icon":"$(check)","enablement":"editorLangId == zyron && isWorkspaceTrusted"}
+    ],
+    "menus":{"editor/title":[
+      {"command":"zyron.stop","when":"zyron.running","group":"navigation@0"},
+      {"command":"zyron.run","when":"resourceLangId == zyron","group":"navigation@1"},
+      {"command":"zyron.check","when":"resourceLangId == zyron","group":"navigation@2"}
+    ]},
+    "keybindings":[{"command":"zyron.run","key":"ctrl+f5","mac":"cmd+f5","when":"editorLangId == zyron && isWorkspaceTrusted"}],
+    "configuration":{"title":"ZYRON","properties":{
+      "zyron.compilerPath":{"type":"string","default":"","scope":"machine","description":"Абсолютный путь к исполняемому файлу zyron. Пусто — встроенный CLI на Windows x64 или zyron из PATH."},
+      "zyron.checkOnSave":{"type":"boolean","default":true,"description":"Проверять .zy при открытии и сохранении."}
+    }},
+    "languages": [{"id":"zyron","aliases":["ZYRON","zyron"],"extensions":[".zy"],"configuration":"./language.json","icon":{"light":"./zyron.svg","dark":"./zyron.svg"}}],
+    "grammars": [{"language":"zyron","scopeName":"source.zyron","path":"./grammar.json"}],
+    "snippets": [{"language":"zyron","path":"./snippets.json"}],
+    "configurationDefaults": {"[zyron]":{"editor.insertSpaces":true,"editor.tabSize":4,"editor.autoIndent":"full"}}
+  }
+}

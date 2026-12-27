@@ -1,9 +1,20 @@
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE
+#endif
 #define _POSIX_C_SOURCE 200809L
 #include "native.h"
+#include <glib/gstdio.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <bcrypt.h>
+#elif defined(__APPLE__)
+#include <stdlib.h>
+#else
 #include <sys/random.h>
+#endif
 #include <time.h>
 
 static J *take(char *p)
@@ -27,7 +38,7 @@ static J *files(const char *name, J *args)
             json_integer(g_utf8_strlen(STR(1), -1)) : NULL;
     if (IS("path.join")) return g_path_is_absolute(STR(1)) ? json_string(STR(1)) :
         take(g_build_filename(path, STR(1), NULL));
-    if (IS("path.dirname")) return strchr(path, '/') ? take(g_path_get_dirname(path)) : json_string("");
+    if (IS("path.dirname")) return strpbrk(path, "/\\") ? take(g_path_get_dirname(path)) : json_string("");
     if (IS("path.basename")) return take(g_path_get_basename(path));
     if (IS("path.absolute")) return take(g_canonicalize_filename(path, NULL));
     if (IS("zypm.install")) {
@@ -39,11 +50,11 @@ static J *files(const char *name, J *args)
         gsize n;
         if (!g_file_get_contents(path, &buf, &n, NULL) ||
             n > G_MAXSSIZE || !g_utf8_validate(buf, (gssize)n, NULL)) return NULL;
-        FILE *file = fopen(dest, "wbx");
+        FILE *file = g_fopen(dest, "wbx");
         if (!file) return NULL;
         size_t wrote = fwrite(buf, 1, n, file);
         if (fclose(file) || wrote != n) {
-            remove(dest);
+            g_remove(dest);
             return NULL;
         }
         return json_stringn(base, strlen(base)-3);
@@ -128,12 +139,19 @@ static J *token(json_int_t n)
     GString *out = g_string_new(NULL);
     while (n > 0) {
         unsigned char bytes[256];
-        ssize_t got = getrandom(bytes, (size_t)MIN(n, 256), 0);
+        gssize got = (gssize)MIN(n, 256);
+#ifdef _WIN32
+        if (BCryptGenRandom(NULL, bytes, (ULONG)got, BCRYPT_USE_SYSTEM_PREFERRED_RNG)) got = -1;
+#elif defined(__APPLE__)
+        arc4random_buf(bytes, (size_t)got);
+#else
+        got = getrandom(bytes, (size_t)got, 0);
+#endif
         if (got <= 0) {
             g_string_free(out, TRUE);
             return NULL;
         }
-        for (ssize_t i = 0; i < got; i++) g_string_append_printf(out, "%02x", bytes[i]);
+        for (gssize i = 0; i < got; i++) g_string_append_printf(out, "%02x", bytes[i]);
         n -= got;
     }
     return take(g_string_free(out, FALSE));
@@ -184,7 +202,11 @@ J *zy_core(const char *name, J *args)
     }
     if (IS("os.cwd")) return take(g_get_current_dir());
     if (IS("os.platform")) {
-#ifdef __linux__
+#ifdef _WIN32
+        return json_string("win32");
+#elif defined(__APPLE__)
+        return json_string("darwin");
+#elif defined(__linux__)
         return json_string("linux");
 #else
         return json_string("unix");

@@ -8,6 +8,30 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <glib/gstdio.h>
+#include <io.h>
+#define fileno _fileno
+#define fopen g_fopen
+/* The loader expects slash-separated, existing paths owned by malloc. */
+static char *realpath(const char *path, char *buf)
+{
+    GStatBuf info;
+    if (g_stat(path, &info)) return NULL;
+    char *abs = g_canonicalize_filename(path, NULL);
+    g_strdelimit(abs, "\\", '/');
+    size_t n = strlen(abs) + 1;
+    if (buf && n > PATH_MAX) {
+        g_free(abs);
+        errno = ENAMETOOLONG;
+        return NULL;
+    }
+    if (!buf) buf = malloc(n);
+    if (buf) memcpy(buf, abs, n);
+    g_free(abs);
+    return buf;
+}
+#endif
 
 static ZyBytecode *compile_file(FILE *file, const char *path, ZyExecError *error)
 {

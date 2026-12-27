@@ -1,0 +1,13 @@
+async func twice(x):
+    give x * 2
+
+async func work():
+    attempt:
+        result = await twice(21)
+        show(result)
+    rescue:
+        show("error")
+    ensure:
+        show("done")
+
+await work()

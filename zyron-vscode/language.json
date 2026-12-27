@@ -1,0 +1,6 @@
+{
+  "comments":{"lineComment":">>","blockComment":[">>>","<<<"]},
+  "brackets":[["(",")"],["[","]"],["{","}"]],
+  "autoClosingPairs":[["(",")"],["[","]"],["{","}"],["\"","\""],["'","'"]],
+  "indentationRules":{"increaseIndentPattern":":\\s*(>>.*)?$","decreaseIndentPattern":"^\\s*(maybe\\b.*|else|rescue|ensure)\\s*:"}
+}

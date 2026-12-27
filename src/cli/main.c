@@ -8,6 +8,30 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <glib/gstdio.h>
+#include <fcntl.h>
+#include <io.h>
+#define fdopen _fdopen
+#define close _close
+#define unlink g_unlink
+#define rename g_rename
+#define mkstemp(path) g_mkstemp_full(path, O_RDWR | O_BINARY, 0600)
+
+static bool file_id(const char *path, BY_HANDLE_FILE_INFORMATION *id)
+{
+    gunichar2 *wide = g_utf8_to_utf16(path, -1, NULL, NULL, NULL);
+    if (!wide) return false;
+    HANDLE h = CreateFileW((LPCWSTR)wide, 0, FILE_SHARE_READ | FILE_SHARE_WRITE |
+        FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    g_free(wide);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    bool ok = GetFileInformationByHandle(h, id) != 0;
+    CloseHandle(h);
+    return ok;
+}
+#endif
 
 static int usage(FILE *stream)
 {
@@ -30,6 +54,18 @@ static bool save(const char *source, const char *dest, ZyBytecode *module, ZyExe
         dest = path;
     }
 
+#ifdef _WIN32
+    BY_HANDLE_FILE_INFORMATION in, out;
+    if (!file_id(source, &in)) return zy_exec_error(error, 0, "Cannot inspect source");
+    if (file_id(dest, &out)) {
+        if ((out.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ||
+            (in.dwVolumeSerialNumber == out.dwVolumeSerialNumber &&
+             in.nFileIndexHigh == out.nFileIndexHigh && in.nFileIndexLow == out.nFileIndexLow))
+            return zy_exec_error(error, 0, "Refusing to overwrite %s", dest);
+    } else if (GetLastError() != ERROR_FILE_NOT_FOUND) {
+        return zy_exec_error(error, 0, "Cannot inspect output");
+    }
+#else
     struct stat in, out;
     if (stat(source, &in) != 0) return zy_exec_error(error, 0, "%s: %s", source, strerror(errno));
     if (lstat(dest, &out) == 0) {
@@ -38,6 +74,7 @@ static bool save(const char *source, const char *dest, ZyBytecode *module, ZyExe
     } else if (errno != ENOENT) {
         return zy_exec_error(error, 0, "%s: %s", dest, strerror(errno));
     }
+#endif
     if (snprintf(temp, sizeof temp, "%s.tmp.XXXXXX", dest) >= (int)sizeof temp)
         return zy_exec_error(error, 0, "Output path too long");
     int fd = mkstemp(temp);
@@ -60,6 +97,10 @@ static bool save(const char *source, const char *dest, ZyBytecode *module, ZyExe
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    argv = g_win32_get_command_line();
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
     if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h")))
         return usage(stdout);
     if (argc < 3) return usage(stderr);

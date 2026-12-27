@@ -40,6 +40,11 @@ programs := $(addprefix $(BUILD)/,zyron test_parser_semantic test_semantic $(uni
 objects = $(patsubst %.c,$(OBJ)/%.o,$(1))
 ifeq ($(NATIVE),1)
 packages := jansson libsoup-3.0 gtk+-3.0 sqlite3
+ifeq ($(OS),Windows_NT)
+LDLIBS += -lbcrypt
+CPPFLAGS += -D__USE_MINGW_ANSI_STDIO=1
+LDFLAGS += -Wl,--stack,16777216
+endif
 execution += $(wildcard src/stdlib/*.c)
 CPPFLAGS += -DZY_NATIVE -Isrc/vm $(shell pkg-config --cflags $(packages))
 LDLIBS += $(shell pkg-config --libs $(packages))

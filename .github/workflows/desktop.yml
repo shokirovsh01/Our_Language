@@ -1,0 +1,58 @@
+name: ZYRON desktop
+on:
+  push:
+    branches: [feature/stdlib-platforms]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, target: linux-x64}
+          - {os: windows-2022, target: win32-x64}
+          - {os: macos-15, target: darwin-arm64}
+          - {os: macos-15-intel, target: darwin-x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libjansson-dev libsoup-3.0-dev libgtk-3-dev libsqlite3-dev glib-networking xvfb xauth
+      - if: runner.os == 'macOS'
+        run: |
+          brew install jansson libsoup gtk+3 glib-networking pkgconf
+          echo "PKG_CONFIG_PATH=$(brew --prefix)/lib/pkgconfig:$(brew --prefix)/share/pkgconfig:$(brew --prefix sqlite)/lib/pkgconfig" >> "$GITHUB_ENV"
+      - if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk3
+            mingw-w64-ucrt-x86_64-libsoup3
+            mingw-w64-ucrt-x86_64-glib-networking
+            mingw-w64-ucrt-x86_64-jansson
+            mingw-w64-ucrt-x86_64-sqlite3
+      - if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          make -j3 native
+          bash tools/windows-libs.sh
+      - if: runner.os != 'Windows'
+        run: |
+          make -j3 native CC=cc
+          mkdir -p zyron-vscode/bin
+          cp build/native/zyron zyron-vscode/bin/
+

@@ -1,0 +1,71 @@
+{
+  "Асинхронная функция": {
+    "prefix": "async",
+    "body": [
+      "async func ${1:work}(${2:x}):",
+      "\tgive ${3:x}"
+    ],
+    "description": "Асинхронная функция"
+  },
+  "Функция": {
+    "prefix": "func",
+    "body": [
+      "func ${1:name}(${2:x}):",
+      "\tgive ${3:x}"
+    ],
+    "description": "Функция"
+  },
+  "Обработка ошибок": {
+    "prefix": "attempt",
+    "body": [
+      "attempt:",
+      "\t${1:result = await task}",
+      "rescue:",
+      "\t${2:show(\"error\")}",
+      "ensure:",
+      "\t${3:show(\"done\")}"
+    ],
+    "description": "Обработка ошибок"
+  },
+  "Цикл по коллекции": {
+    "prefix": "cycle",
+    "body": [
+      "cycle ${1:item} within ${2:items}:",
+      "\t${3:show(item)}"
+    ],
+    "description": "Цикл по коллекции"
+  },
+  "Условие": {
+    "prefix": "when",
+    "body": [
+      "when ${1:condition}:",
+      "\t${2:show(\"yes\")}",
+      "else:",
+      "\t${3:show(\"no\")}"
+    ],
+    "description": "Условие"
+  },
+  "Получить результат": {
+    "prefix": "await",
+    "body": [
+      "${1:result} = await ${2:task}"
+    ],
+    "description": "Получить результат"
+  },
+  "Цикл до условия": {
+    "prefix": "until",
+    "body": [
+      "until ${1:condition}:",
+      "\t$0"
+    ],
+    "description": "Цикл до условия"
+  },
+  "Объявить класс": {
+    "prefix": "blueprint",
+    "body": [
+      "blueprint ${1:Name}:",
+      "\t$0"
+    ],
+    "description": "Объявить класс"
+  }
+}
