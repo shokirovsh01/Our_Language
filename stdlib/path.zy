@@ -1,0 +1,11 @@
+func join(a, b):
+    give _stdlib("path.join", [a, b])
+
+func basename(p):
+    give _stdlib("path.basename", [p])
+
+func dirname(p):
+    give _stdlib("path.dirname", [p])
+
+func absolute(p):
+    give _stdlib("path.absolute", [p])

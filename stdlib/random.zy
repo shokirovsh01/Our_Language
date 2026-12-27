@@ -1,0 +1,8 @@
+func integer(low, high):
+    give _stdlib("random.integer", [low, high])
+
+func choice(items):
+    give _stdlib("random.choice", [items])
+
+func unit():
+    give _stdlib("random.unit", [])

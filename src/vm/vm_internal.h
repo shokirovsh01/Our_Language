@@ -75,6 +75,9 @@ bool zy_vm_run_frames(VM *vm, size_t first, ZyValueStep *step);
 bool zy_vm_run_tasks(VM *vm);
 bool zy_vm_spawn(VM *vm);
 bool zy_vm_cancel(VM *vm);
+#ifdef ZY_HOST
+bool zy_host_call(VM *vm, const ZyValue *args, ZyValue *out);
+#endif
 bool zy_vm_task_arg(VM *vm, ZyValue value, const ZyValue *delay);
 ZyValueStep zy_vm_await(VM *vm, ZyValue value, ZyDiagnosticSpan span);
 void zy_vm_trace_tasks(const VM *vm, ZyVisit visit, void *context);

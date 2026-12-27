@@ -1,0 +1,20 @@
+func sqrt(x):
+    give _stdlib("math.sqrt", [x])
+
+func sin(x):
+    give _stdlib("math.sin", [x])
+
+func cos(x):
+    give _stdlib("math.cos", [x])
+
+func pow(x, y):
+    give _stdlib("math.pow", [x, y])
+
+func floor(x):
+    give _stdlib("math.floor", [x])
+
+func ceil(x):
+    give _stdlib("math.ceil", [x])
+
+func pi():
+    give _stdlib("math.pi", [])

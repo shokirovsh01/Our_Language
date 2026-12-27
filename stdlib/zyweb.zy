@@ -1,0 +1,2 @@
+func serve(routes, port, count):
+    give _stdlib("zyweb.serve", [routes, port, count])

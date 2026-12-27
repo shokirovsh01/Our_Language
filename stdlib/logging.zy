@@ -1,0 +1,5 @@
+func info(s):
+    give _stdlib("logging.info", [s])
+
+func warning(s):
+    give _stdlib("logging.warning", [s])

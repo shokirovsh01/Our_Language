@@ -1,0 +1,2 @@
+func window(title, message, ms):
+    give _stdlib("zygui.window", [title, message, ms])

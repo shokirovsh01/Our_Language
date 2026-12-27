@@ -1,0 +1,8 @@
+func matches(pattern, s):
+    give _stdlib("regex.matches", [pattern, s])
+
+func findall(pattern, s):
+    give _stdlib("regex.findall", [pattern, s])
+
+func replace(pattern, replacement, s):
+    give _stdlib("regex.replace", [pattern, replacement, s])

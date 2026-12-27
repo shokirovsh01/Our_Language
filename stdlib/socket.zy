@@ -1,0 +1,5 @@
+func exchange(host, port, message):
+    give _stdlib("socket.exchange", [host, port, message])
+
+func resolve(host):
+    give _stdlib("socket.resolve", [host])

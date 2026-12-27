@@ -1,0 +1,8 @@
+func cwd():
+    give _stdlib("os.cwd", [])
+
+func platform():
+    give _stdlib("os.platform", [])
+
+func listdir(folder):
+    give _stdlib("os.listdir", [folder])

@@ -1,0 +1,8 @@
+func read(p):
+    give _stdlib("fs.read", [p])
+
+func write(p, s):
+    give _stdlib("fs.write", [p, s])
+
+func exists(p):
+    give _stdlib("fs.exists", [p])

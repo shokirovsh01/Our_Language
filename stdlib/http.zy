@@ -1,0 +1,5 @@
+func get(url):
+    give _stdlib("http.get", [url])
+
+func post(url, data):
+    give _stdlib("http.post", [url, data])

@@ -1,0 +1,5 @@
+func loads(s):
+    give _stdlib("csv.loads", [s])
+
+func dumps(rows):
+    give _stdlib("csv.dumps", [rows])

@@ -38,6 +38,15 @@ units := test_execution test_file test_validator test_metaclasses test_async tes
 tests := $(addprefix tests/execution/,$(addsuffix .c,$(units))) $(parser_test) $(semantic_test)
 programs := $(addprefix $(BUILD)/,zyron test_parser_semantic test_semantic $(units))
 objects = $(patsubst %.c,$(OBJ)/%.o,$(1))
+ifeq ($(HOSTED),1)
+execution += host/bridge.c
+CPPFLAGS += -DZY_HOST -I$(BUILD) -Isrc/vm $(shell python3-config --includes)
+LDLIBS += $(shell python3-config --embed --ldflags)
+$(OBJ)/host/bridge.o: $(BUILD)/stdlib.inc
+$(BUILD)/stdlib.inc: host/services.py
+	@mkdir -p $(@D)
+	python3 -I -c "import pathlib; print(','.join(map(str,pathlib.Path('$<').read_bytes()))+',0')" > $@
+endif
 core := $(call objects,$(shared) $(classes) $(async) $(iteration) $(execution))
 
 .PHONY: all test sanitize
@@ -81,3 +90,7 @@ $(OBJ)/%.o: %.c Makefile
 	$(CC) $(CPPFLAGS) $(INCLUDES) $(WARNINGS) $(CFLAGS) $(private_flags) -MMD -MP -c $< -o $@
 
 -include $(patsubst %.c,$(OBJ)/%.d,$(shared) $(classes) $(async) $(iteration) $(execution) $(cli) $(tests))
+
+.PHONY: hosted
+hosted:
+	$(MAKE) BUILD=build/hosted HOSTED=1 all

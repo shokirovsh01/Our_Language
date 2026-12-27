@@ -1,0 +1,5 @@
+func save(p, table, record):
+    give _stdlib("zyorm.save", [p, table, record])
+
+func find(p, table, key):
+    give _stdlib("zyorm.find", [p, table, key])

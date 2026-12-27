@@ -1,0 +1,2 @@
+func execute(p, query, params):
+    give _stdlib("sqlite.execute", [p, query, params])

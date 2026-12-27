@@ -1,0 +1,5 @@
+func count(items):
+    give _stdlib("collections.count", [items])
+
+func unique(items):
+    give _stdlib("collections.unique", [items])

@@ -1,0 +1,8 @@
+func me(token):
+    give _stdlib("zybot.me", [token])
+
+func send(token, chat, msg):
+    give _stdlib("zybot.send", [token, chat, msg])
+
+func message(update):
+    give _stdlib("zybot.message", [update])

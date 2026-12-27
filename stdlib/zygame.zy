@@ -1,0 +1,5 @@
+func play(width, height, ms):
+    give _stdlib("zygame.play", [width, height, ms])
+
+func collides(a, b):
+    give _stdlib("zygame.collides", [a, b])

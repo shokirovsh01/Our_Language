@@ -1,0 +1,5 @@
+func now():
+    give _stdlib("datetime.now", [])
+
+func format(stamp, fmt):
+    give _stdlib("datetime.format", [stamp, fmt])

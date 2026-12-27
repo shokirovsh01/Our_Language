@@ -1,0 +1,2 @@
+func equal(a, b):
+    give _stdlib("testing.equal", [a, b])

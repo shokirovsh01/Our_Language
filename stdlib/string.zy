@@ -1,0 +1,17 @@
+func upper(s):
+    give _stdlib("string.upper", [s])
+
+func lower(s):
+    give _stdlib("string.lower", [s])
+
+func strip(s):
+    give _stdlib("string.strip", [s])
+
+func split(s, sep):
+    give _stdlib("string.split", [s, sep])
+
+func join(sep, items):
+    give _stdlib("string.join", [sep, items])
+
+func replace(s, old, new):
+    give _stdlib("string.replace", [s, old, new])

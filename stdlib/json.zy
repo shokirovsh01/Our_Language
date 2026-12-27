@@ -1,0 +1,5 @@
+func loads(s):
+    give _stdlib("json.loads", [s])
+
+func dumps(value):
+    give _stdlib("json.dumps", [value])

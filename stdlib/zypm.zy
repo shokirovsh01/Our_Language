@@ -1,0 +1,5 @@
+func install(source, folder):
+    give _stdlib("zypm.install", [source, folder])
+
+func modules(folder):
+    give _stdlib("zypm.modules", [folder])

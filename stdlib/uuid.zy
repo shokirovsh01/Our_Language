@@ -1,0 +1,2 @@
+func v4():
+    give _stdlib("uuid.v4", [])

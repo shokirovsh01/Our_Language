@@ -2,12 +2,23 @@ name: ZYRON execution
 
 on:
   push:
-    branches: [feature/execution, feature/stdlib-asyncio]
+    branches: [feature/execution, feature/stdlib-asyncio, feature/stdlib]
 
 permissions:
   contents: read
 
 jobs:
+  hosted:
+    if: github.ref == 'refs/heads/feature/stdlib'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y python3-dev python3-tk xvfb xauth
+      - run: make -j3 hosted
+      - run: xvfb-run -a python3 tests/stdlib/check.py
   execution:
     name: Compiler, VM and sanitizers
     runs-on: ubuntu-24.04
@@ -22,7 +33,7 @@ jobs:
       - name: Test source and bytecode execution
         run: make -j2 test
       - run: bash tests/asyncio/run.sh build/zyron
-        if: github.ref == 'refs/heads/feature/stdlib-asyncio'
+        if: startsWith(github.ref, 'refs/heads/feature/stdlib')
       - name: Check memory, leaks and undefined behavior
         run: make -j2 sanitize LDFLAGS=-no-pie
       - name: Test async rescue and cancellation
@@ -31,7 +42,7 @@ jobs:
           bash prototypes/async/rescue_e2e/check-cancel.sh build/sanitize/zyron
 
       - run: bash tests/asyncio/run.sh build/sanitize/zyron
-        if: github.ref == 'refs/heads/feature/stdlib-asyncio'
+        if: startsWith(github.ref, 'refs/heads/feature/stdlib')
 
   ctest:
     name: CTest (Debug and Release)

@@ -1,0 +1,8 @@
+func now():
+    give _stdlib("time.now", [])
+
+func monotonic():
+    give _stdlib("time.monotonic", [])
+
+func sleep(ms):
+    give _stdlib("time.sleep", [ms])

@@ -1,0 +1,8 @@
+func sha256(s):
+    give _stdlib("crypto.sha256", [s])
+
+func hmac(key, s):
+    give _stdlib("crypto.hmac", [key, s])
+
+func token(size):
+    give _stdlib("crypto.token", [size])
